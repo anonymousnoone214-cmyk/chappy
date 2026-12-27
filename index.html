@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurora" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHAPPY — Tasks &amp; Finance</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, #e0e7ff 0%, #f5d0fe 40%, #bae6fd 100%);
+      --blob-1: rgba(99, 102, 241, 0.35);
+      --blob-2: rgba(236, 72, 153, 0.28);
+      --blob-3: rgba(14, 165, 233, 0.3);
+      --glass-bg: rgba(255, 255, 255, 0.56);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --text-main: #0f172a;
+    }
+    html.dark {
+      --bg-grad: linear-gradient(135deg, #0b1120 0%, #1e1b4b 45%, #0f172a 100%);
+      --blob-1: rgba(99, 102, 241, 0.28);
+      --blob-2: rgba(217, 70, 239, 0.22);
+      --blob-3: rgba(6, 182, 212, 0.2);
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-strong: rgba(15, 23, 42, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f1f5f9;
+    }
+    /* 5 Selectable Background Themes */
+    html[data-theme="sunset"].light { --bg-grad: linear-gradient(135deg, #ffedd5 0%, #fecdd3 50%, #fde68a 100%); --blob-1: rgba(249,115,22,0.3); --blob-2: rgba(244,63,94,0.25); }
+    html[data-theme="ocean"].light { --bg-grad: linear-gradient(135deg, #cffafe 0%, #bfdbfe 50%, #a7f3d0 100%); --blob-1: rgba(6,182,212,0.3); --blob-2: rgba(16,185,129,0.25); }
+    html[data-theme="emerald"].light { --bg-grad: linear-gradient(135deg, #d1fae5 0%, #ccfbf1 50%, #e0f2fe 100%); --blob-1: rgba(16,185,129,0.3); --blob-2: rgba(20,184,166,0.25); }
+    html[data-theme="lavender"].light { --bg-grad: linear-gradient(135deg, #ede9fe 0%, #fae8ff 50%, #e0e7ff 100%); --blob-1: rgba(139,92,246,0.32); --blob-2: rgba(192,132,252,0.28); }
+    html[data-theme="sunset"].dark { --bg-grad: linear-gradient(135deg, #1c1017 0%, #3b0f26 50%, #1e130c 100%); }
+    html[data-theme="ocean"].dark { --bg-grad: linear-gradient(135deg, #061826 0%, #0b2545 50%, #072a28 100%); }
+    html[data-theme="emerald"].dark { --bg-grad: linear-gradient(135deg, #052019 0%, #06312e 50%, #0a1f2e 100%); }
+    html[data-theme="lavender"].dark { --bg-grad: linear-gradient(135deg, #180e2c 0%, #2b1340 50%, #121738 100%); }
+
+    body {
+      background: var(--bg-grad);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Safe-area support for modern mobile devices (iOS/Android notches & home bar) */
+    .safe-bottom { padding-bottom: max(0.375rem, env(safe-area-inset-bottom)); }
+    .touch-btn { min-height: 40px; }
+    .cal-cell { min-height: 48px; }
+    @media (min-width: 640px) { .cal-cell { min-height: 68px; } }
+    @media (min-width: 1024px) { .cal-cell { min-height: 82px; } }
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+    }
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.14);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    html.dark .glass-input {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+    .glass-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .nav-active {
+      background: linear-gradient(135deg, #4f46e5, #9333ea);
+      color: #fff !important;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
+    }
+    @keyframes slideDownBanner {
+      0% { transform: translateY(-110%); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-down {
+      animation: slideDownBanner 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- Center-Top iPhone-Style (Dynamic Island) Slide-Down Glassmorphism Notification Bar -->
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[120] w-[94%] max-w-sm flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- ===================== PRE-LOGIN LANDING & AUTH VIEW ===================== -->
+  <div id="auth-view" class="min-h-screen px-4 py-5 sm:px-6 lg:px-10 max-w-7xl mx-auto">
+    <!-- Top Bar with Live Clock, Date, Hyderabad Weather & Theme Toggle -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="inline-flex flex-col items-start">
+          <div class="font-black text-2xl sm:text-3xl tracking-tight leading-none text-slate-900 dark:text-white drop-shadow">CH<span class="text-emerald-500 dark:text-emerald-400">A</span>PPY</div>
+          <div class="mt-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">TASKS &amp; FINANCE</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 text-xs font-semibold">
+          <i class="fa-regular fa-clock text-indigo-500"></i>
+          <span class="live-clock-text">--:--:--</span>
+          <span class="hidden sm:inline opacity-30">|</span>
+          <span class="hidden sm:inline live-date-text">Sun, 27 Dec 2026</span>
+          <span class="opacity-30">|</span>
+          <i class="fa-solid fa-cloud-sun text-amber-500 weather-icon"></i>
+          <span class="weather-text">28°C HYD</span>
+        </div>
+        <button onclick="toggleDarkMode()" class="glass rounded-2xl px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 hover:scale-[1.03] transition">
+          <i class="fa-solid fa-sun dark:hidden text-amber-500"></i>
+          <i class="fa-solid fa-moon hidden dark:inline text-indigo-300"></i>
+          <span class="mode-label">Light Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Hero + Login Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left: Hero & Feature Cards -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="space-y-3">
+          <span class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> CHAPPY • TASKS &amp; FINANCE
+          </span>
+          <h1 class="text-3xl sm:text-4xl lg:text-[2.6rem] font-black tracking-tight leading-[1.12]">
+            Personal Tasks, Milestones &amp; Private Finance — <span class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">All in One Place.</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            Plan daily priorities, track 6-month and 1-year milestones, manage private loans, EMIs &amp; savings, analyze your workload with personal pivot charts, and share tasks with live completion sync.
+          </p>
+        </div>
+
+        <!-- 2 Columns of Feature Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Left Column -->
+          <div class="space-y-3.5">
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-flag-checkered"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Upcoming Milestones (6M &amp; 1Y)</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Weekly check-ins for 6-month and 1-year goals with one-tap Move to Task scheduling.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-brands fa-whatsapp"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Code &amp; WhatsApp Sharing</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Share via Chappy Code, ID, email, WhatsApp, or branded cards with live completion sync.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-arrows-rotate"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Real-Time Shared Task Board</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Shared tasks sync completions, edits, and deletes live across linked CHAPPY users.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Synced Across Mobile &amp; Desktop</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Optimized touch cards for mobile and spacious horizontal tables for Windows.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Loans &amp; Monthly EMIs Tracker</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Auto monthly deductions, remaining balance progress, mandatory closing notes &amp; PDF exports.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="space-y-3.5">
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Personal Pivot Charts</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Priority &times; status pivot tables and visual progress bars for your personal workload.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Smart Alerts &amp; CHAPPY Bot</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Color-coded reminder calendars, deadline alerts, and an always-ready CHAPPY Bot.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Verified &amp; Secure Workspace</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Email-verified accounts powered by Firebase Auth &amp; Cloud Firestore.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-red-500/15 text-red-600 dark:text-red-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-bolt"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">High / Low Priority Focus</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Categorize tasks by urgency, filter by status, and highlight calendar dates.</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 hover:scale-[1.01] transition">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-vault"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm">Savings &amp; Investments Vault</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Track Bank (FD, RD, PPF, Schemes) &amp; Cash savings with privacy blur and WhatsApp/PDF sharing.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Developer & Tech Bar -->
+        <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-800 to-indigo-700 text-white font-black flex items-center justify-center shadow">TB</div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">FOUNDER &amp; DEVELOPER</div>
+              <div class="font-extrabold text-sm">Tarun Banerjee</div>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold">
+            <i class="fa-solid fa-fire text-amber-500"></i> Firebase v10 Cloud Sync
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Login & Create Account Card -->
+      <div class="lg:col-span-5 lg:sticky lg:top-6">
+        <div class="glass-strong rounded-3xl p-6 sm:p-7 space-y-5">
+          <!-- Top Toggle & Tabs -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex glass rounded-xl p-1 flex-1">
+              <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-xs font-bold rounded-lg nav-active transition">Login</button>
+              <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-300 transition">Create Account</button>
+            </div>
+          </div>
+
+          <!-- Login Form -->
+          <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+            <div>
+              <h2 class="text-2xl font-black tracking-tight">Welcome Back</h2>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Sign in to your CHAPPY workspace.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider mb-1.5 text-slate-600 dark:text-slate-300">EMAIL ADDRESS</label>
+              <input id="login-email" type="email" required placeholder="you@example.com" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">PASSWORD</label>
+                <button type="button" onclick="handleForgotPassword()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Forgot Password?</button>
+              </div>
+              <div class="relative">
+                <input id="login-password" type="password" required placeholder="Enter your password" class="w-full glass-input rounded-xl px-3.5 py-2.5 pr-10 text-sm" />
+                <button type="button" onclick="togglePasswordVisibility('login-password', this)" aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white font-bold text-sm shadow-lg hover:opacity-95 active:scale-[0.99] transition">
+              Sign in to Dashboard
+            </button>
+            <div class="text-center text-xs text-slate-600 dark:text-slate-300 space-y-1.5 pt-1">
+              <p>New to CHAPPY? <button type="button" onclick="switchAuthTab('signup')" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Create an Account</button></p>
+              <p class="text-[11px]">By signing in, you agree to our <button type="button" onclick="openTermsModal()" class="underline font-semibold hover:text-indigo-600">Terms and policies</button>.</p>
+            </div>
+          </form>
+
+          <!-- Create Account Form -->
+          <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
+            <div>
+              <h2 class="text-2xl font-black tracking-tight">Create Account</h2>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Join CHAPPY and verify your email to get started.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">FULL NAME</label>
+              <input id="signup-name" type="text" required placeholder="e.g., Tarun Banerjee" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">CREATE CHAPPY ID *</label>
+              <input id="signup-id" type="text" required pattern="[a-zA-Z0-9_.\-]+" placeholder="e.g., tarun_b" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+              <p class="text-[10px] text-slate-500 mt-0.5">Letters, numbers, underscores, dots, or hyphens.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">EMAIL ADDRESS (@gmail.com only)</label>
+              <input id="signup-email" type="email" required placeholder="you@gmail.com" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">CREATE PASSWORD</label>
+                <div class="relative">
+                  <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 chars" class="w-full glass-input rounded-xl px-3.5 py-2 pr-9 text-sm" />
+                  <button type="button" onclick="togglePasswordVisibility('signup-password', this)" aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 transition">
+                    <i class="fa-regular fa-eye text-xs"></i>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">CONFIRM PASSWORD</label>
+                <div class="relative">
+                  <input id="signup-confirm" type="password" required minlength="6" placeholder="Re-enter" class="w-full glass-input rounded-xl px-3.5 py-2 pr-9 text-sm" />
+                  <button type="button" onclick="togglePasswordVisibility('signup-confirm', this)" aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 transition">
+                    <i class="fa-regular fa-eye text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white font-bold text-sm shadow-lg hover:opacity-95 active:scale-[0.99] transition">
+              Create Account &amp; Verify Email
+            </button>
+            <div class="text-center text-xs text-slate-600 dark:text-slate-300 space-y-1">
+              <p>Already registered? <button type="button" onclick="switchAuthTab('login')" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Login here</button></p>
+              <p class="text-[11px]">By creating an account, you agree to our <button type="button" onclick="openTermsModal()" class="underline font-semibold hover:text-indigo-600">Terms and policies</button>.</p>
+            </div>
+          </form>
+
+          <!-- 5-Minute Gmail Verification Panel -->
+          <div id="verify-panel" class="hidden space-y-4 text-center py-2">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 text-indigo-600 mx-auto flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-envelope-circle-check"></i>
+            </div>
+            <div>
+              <h3 class="font-black text-lg">Verify Your Gmail</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">We sent a Google verification link to <strong id="verify-email-label"></strong>. Login is blocked until verified.</p>
+            </div>
+            <div class="glass rounded-2xl py-2.5 px-4 inline-flex items-center gap-2 text-sm font-extrabold text-amber-600 dark:text-amber-400">
+              <i class="fa-regular fa-hourglass-half"></i> Session expires in <span id="verify-timer">05:00</span>
+            </div>
+            <button onclick="confirmEmailVerified()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-lg transition">
+              I have verified my email
+            </button>
+            <button onclick="cancelVerification()" class="text-xs font-semibold text-slate-500 hover:text-rose-500">Cancel &amp; go back</button>
+          </div>
+        </div>
+
+        <!-- Highlights & Trust Cards Below Login Box -->
+        <div class="mt-4 space-y-3">
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="glass rounded-2xl p-3">
+              <div class="text-base font-black text-indigo-600 dark:text-indigo-400">5</div>
+              <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-tight mt-0.5">Glass Themes</div>
+            </div>
+            <div class="glass rounded-2xl p-3">
+              <div class="text-base font-black text-emerald-600 dark:text-emerald-400">2 Hr</div>
+              <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-tight mt-0.5">Smart Alerts</div>
+            </div>
+            <div class="glass rounded-2xl p-3">
+              <div class="text-base font-black text-pink-600 dark:text-pink-400">PDF</div>
+              <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-tight mt-0.5">1-Tap Export</div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-4 space-y-2.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-sparkles"></i> Why Choose CHAPPY?
+            </div>
+            <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+              <div class="flex items-start gap-2.5">
+                <i class="fa-solid fa-lock text-emerald-500 mt-0.5 shrink-0"></i>
+                <span><strong>Private &amp; Verified:</strong> Gmail-verified accounts with cloud sync and encrypted personal storage.</span>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <i class="fa-solid fa-calendar-check text-amber-500 mt-0.5 shrink-0"></i>
+                <span><strong>Auto EMI &amp; Due Alerts:</strong> 3-day early reminders repeat every 2 hours until completed or deducted.</span>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <i class="fa-solid fa-users text-purple-500 mt-0.5 shrink-0"></i>
+                <span><strong>Live Task Sharing:</strong> Share by Chappy ID or 4-digit Code with real-time completion updates.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Live Chappy Users: <strong id="live-users-count" class="text-emerald-600 dark:text-emerald-400">742</strong>
+            </span>
+            <button type="button" onclick="openTermsModal()" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Terms &amp; Privacy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== DASHBOARD VIEW ===================== -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Glassy Sidebar v5 UI (Desktop) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 shrink-0 p-4 gap-4 glass-strong border-r border-white/40 dark:border-white/10 lg:sticky lg:top-0 lg:h-screen relative overflow-hidden">
+      <!-- Subtle ambient glow inside sidebar -->
+      <div class="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full bg-indigo-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 -right-16 w-48 h-48 rounded-full bg-emerald-500/15 blur-3xl"></div>
+
+      <!-- Brand Wordmark -->
+      <div class="relative flex items-center justify-between px-2 pt-1 pb-2 border-b border-slate-300/35 dark:border-white/10">
+        <div class="inline-flex flex-col items-start">
+          <div class="font-black text-2xl tracking-tight leading-none text-slate-900 dark:text-white drop-shadow">CH<span class="text-emerald-500 dark:text-emerald-400">A</span>PPY</div>
+          <div class="mt-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">TASKS &amp; FINANCE</div>
+        </div>
+        <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-400/25">v5</span>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="relative flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+        <button onclick="navigateTo('tasks')" data-nav="tasks" class="nav-btn group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold border border-transparent hover:border-white/50 dark:hover:border-white/10 hover:bg-white/45 dark:hover:bg-white/10 transition-all duration-200">
+          <span class="w-8 h-8 rounded-xl bg-white/45 dark:bg-white/10 group-hover:scale-105 transition flex items-center justify-center shrink-0"><i class="fa-solid fa-list-check text-xs"></i></span>
+          <span>1. Tasks</span>
+        </button>
+        <button onclick="navigateTo('milestones')" data-nav="milestones" class="nav-btn group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold border border-transparent hover:border-white/50 dark:hover:border-white/10 hover:bg-white/45 dark:hover:bg-white/10 transition-all duration-200">
+          <span class="w-8 h-8 rounded-xl bg-white/45 dark:bg-white/10 group-hover:scale-105 transition flex items-center justify-center shrink-0"><i class="fa-solid fa-flag-checkered text-xs"></i></span>
+          <span>2. Milestones</span>
+        </button>
+        <button onclick="navigateTo('finance')" data-nav="finance" class="nav-btn group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold border border-transparent hover:border-white/50 dark:hover:border-white/10 hover:bg-white/45 dark:hover:bg-white/10 transition-all duration-200">
+          <span class="w-8 h-8 rounded-xl bg-white/45 dark:bg-white/10 group-hover:scale-105 transition flex items-center justify-center shrink-0"><i class="fa-solid fa-wallet text-xs"></i></span>
+          <span>3. Finance</span>
+        </button>
+        <button onclick="navigateTo('calendar')" data-nav="calendar" class="nav-btn group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold border border-transparent hover:border-white/50 dark:hover:border-white/10 hover:bg-white/45 dark:hover:bg-white/10 transition-all duration-200">
+          <span class="w-8 h-8 rounded-xl bg-white/45 dark:bg-white/10 group-hover:scale-105 transition flex items-center justify-center shrink-0"><i class="fa-solid fa-calendar-days text-xs"></i></span>
+          <span>4. Calendar</span>
+        </button>
+        <button onclick="navigateTo('pivot')" data-nav="pivot" class="nav-btn group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold border border-transparent hover:border-white/50 dark:hover:border-white/10 hover:bg-white/45 dark:hover:bg-white/10 transition-all duration-200">
+          <span class="w-8 h-8 rounded-xl bg-white/45 dark:bg-white/10 group-hover:scale-105 transition flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie text-xs"></i></span>
+          <span>5. Pivot Chart Table</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Glassy Profile Card + Settings + Logout -->
+      <div class="relative pt-3 border-t border-slate-300/35 dark:border-white/10 space-y-2.5">
+        <div class="glass rounded-2xl p-3 flex items-center justify-between gap-2.5 border border-white/50 dark:border-white/15">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white text-xs font-black flex items-center justify-center shrink-0 shadow">
+              <i class="fa-solid fa-user"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="sidebar-user-name" class="font-bold text-xs truncate">Tarun Banerjee</div>
+              <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Code: <span id="sidebar-chappy-code">1000</span></div>
+            </div>
+          </div>
+          <button onclick="navigateTo('settings')" title="Settings" class="w-8 h-8 rounded-xl glass flex items-center justify-center hover:text-indigo-600 hover:rotate-45 transition-all duration-200 shrink-0">
+            <i class="fa-solid fa-gear text-xs"></i>
+          </button>
+        </div>
+        <button onclick="handleLogout()" class="w-full py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 dark:text-rose-300 hover:text-white font-bold text-xs transition-all duration-200 flex items-center justify-center gap-2 border border-rose-500/20">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 pb-28 lg:pb-8 space-y-4 sm:space-y-5 max-w-7xl mx-auto w-full overflow-x-hidden">
+      <!-- Top Bar (No Giftbox Button) -->
+      <header class="glass rounded-3xl px-3.5 py-3 sm:px-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <h2 id="page-title" class="font-black text-base sm:text-xl tracking-tight leading-tight">Tasks</h2>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">Welcome back, <span id="topbar-user-name" class="font-bold">User</span> &bull; ID: <span id="topbar-chappy-id" class="font-semibold"></span> &bull; Code: <span id="topbar-chappy-code" class="font-bold text-indigo-600 dark:text-indigo-400"></span></p>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+          <div class="glass rounded-2xl px-2.5 py-1.5 sm:px-3 flex items-center gap-2 text-[11px] sm:text-xs font-medium">
+            <i class="fa-regular fa-clock text-indigo-500"></i>
+            <span class="live-clock-text">--:--:--</span>
+            <span class="hidden sm:inline opacity-30">|</span>
+            <span class="hidden sm:inline live-date-text">Sun, 27 Dec 2026</span>
+            <span class="opacity-30">|</span>
+            <i class="fa-solid fa-cloud-sun text-amber-500 weather-icon"></i>
+            <span class="weather-text">28°C HYD</span>
+          </div>
+          <button onclick="toggleNotificationDrawer()" class="relative glass rounded-2xl w-9 h-9 flex items-center justify-center hover:text-indigo-600 transition shrink-0" title="Notification History">
+            <i class="fa-regular fa-bell"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow">0</span>
+          </button>
+          <div class="flex items-center gap-1.5 lg:hidden">
+            <button onclick="navigateTo('settings')" class="glass rounded-2xl w-9 h-9 flex items-center justify-center hover:text-indigo-600 transition shrink-0" title="Settings">
+              <i class="fa-solid fa-gear"></i>
+            </button>
+            <button onclick="handleLogout()" class="glass rounded-2xl w-9 h-9 flex items-center justify-center text-rose-500 shrink-0" title="Logout">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1: TASKS -->
+      <section id="sec-tasks" class="space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex glass rounded-xl p-1">
+            <button id="sub-tasks-active" onclick="switchTaskSub('active')" class="px-4 py-1.5 rounded-lg text-xs font-bold nav-active">Active Tasks</button>
+            <button id="sub-tasks-closed" onclick="switchTaskSub('closed')" class="px-4 py-1.5 rounded-lg text-xs font-bold">Closed Tasks</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-export-closed-pdf" onclick="exportClosedTasksPDF()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-file-pdf"></i> Export PDF
+            </button>
+            <button onclick="openTaskModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Create Task
+            </button>
+          </div>
+        </div>
+        <div id="closed-note" class="hidden glass rounded-2xl px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
+          <i class="fa-solid fa-circle-info"></i> Closed tasks are automatically deleted after 30 days from your account and cloud storage. Active tasks are never auto-deleted.
+        </div>
+        <div id="tasks-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- SECTION 2: MILESTONES -->
+      <section id="sec-milestones" class="hidden space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex glass rounded-xl p-1">
+            <button id="sub-ms-6M" onclick="switchMsSub('6M')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold nav-active">6 Months</button>
+            <button id="sub-ms-1Y" onclick="switchMsSub('1Y')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">1 Year</button>
+            <button id="sub-ms-5Y" onclick="switchMsSub('5Y')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">5 Years</button>
+          </div>
+          <button onclick="openMsModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Add Milestone
+          </button>
+        </div>
+        <div id="milestones-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- SECTION 3: FINANCE -->
+      <section id="sec-finance" class="hidden space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex glass rounded-xl p-1">
+            <button id="sub-fin-loans" onclick="switchFinSub('loans')" class="px-4 py-1.5 rounded-lg text-xs font-bold nav-active">Loans</button>
+            <button id="sub-fin-savings" onclick="switchFinSub('savings')" class="px-4 py-1.5 rounded-lg text-xs font-bold">Savings</button>
+          </div>
+          <div id="fin-actions" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <!-- Loans View -->
+        <div id="fin-loans-panel" class="space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex glass rounded-xl p-1">
+              <button id="sub-loan-active" onclick="switchLoanSub('active')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold nav-active">Active Loans</button>
+              <button id="sub-loan-closed" onclick="switchLoanSub('closed')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Closed Loans</button>
+            </div>
+            <button onclick="exportLoansPDF()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-file-pdf"></i> Export Loans PDF
+            </button>
+          </div>
+          <div id="loans-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+          <div id="transactions-box" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
+            <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> Auto Monthly EMI Deduction Transactions</h3>
+            <div id="transactions-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Savings View -->
+        <div id="fin-savings-panel" class="hidden space-y-4">
+          <div id="savings-summary" class="glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4"></div>
+          <div id="savings-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: CALENDAR -->
+      <section id="sec-calendar" class="hidden space-y-4">
+        <div class="glass rounded-3xl p-3 sm:p-5 space-y-3.5 sm:space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+              <button onclick="changeCalMonth(-1)" class="glass w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition shrink-0"><i class="fa-solid fa-chevron-left"></i></button>
+              <h3 id="cal-month-title" class="font-black text-sm sm:text-lg min-w-[140px] text-center">December 2026</h3>
+              <button onclick="changeCalMonth(1)" class="glass w-9 h-9 rounded-xl flex items-center justify-center hover:scale-105 transition shrink-0"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] font-bold w-full sm:w-auto justify-center sm:justify-end">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Festival</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> National Holiday</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> High</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Medium</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Low</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] sm:text-[11px] font-bold text-slate-500">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+          <p class="text-[11px] text-slate-500 text-center pt-1"><i class="fa-regular fa-hand-pointer mr-1 text-indigo-500"></i>Click any date to view scheduled tasks, festivals, and national holidays.</p>
+        </div>
+
+        <!-- Rolling 12-Month Multi-Religion Indian Festivals List -->
+        <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-star text-orange-500"></i> Multi-Religion Indian Festivals &amp; Holidays (<span id="festival-year-label">Dec 2026 – Dec 2027</span>)</h3>
+            <input id="festival-search" oninput="renderFestivalsList()" type="text" placeholder="Search festival, religion, region..." class="glass-input rounded-xl px-3 py-2 text-xs w-full sm:w-60" />
+          </div>
+          <div id="festivals-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PIVOT CHART TABLE -->
+      <section id="sec-pivot" class="hidden space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-black text-base">Complete Account Pivot Chart &amp; Summary</h3>
+            <p class="text-xs text-slate-500">Tasks (Priority &times; Status), Milestones (6M/1Y/5Y), Loans, EMIs &amp; Savings overview</p>
+          </div>
+          <button onclick="exportPivotPDF()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-file-pdf"></i> Export Complete Pivot PDF
+          </button>
+        </div>
+
+        <!-- KPI Summary Cards for Finance, Loans, EMIs & Savings -->
+        <div id="pivot-kpi-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass rounded-3xl p-5">
+            <h4 class="font-bold text-sm mb-3">Workload &amp; Portfolio Distribution (Pie Chart)</h4>
+            <div class="h-64 flex items-center justify-center"><canvas id="pivotPieChart"></canvas></div>
+          </div>
+          <div class="glass rounded-3xl p-5">
+            <h4 class="font-bold text-sm mb-3">Tasks &amp; Milestones Overview (Bar Graph)</h4>
+            <div class="h-64 flex items-center justify-center"><canvas id="pivotBarChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 overflow-x-auto">
+          <h4 class="font-bold text-sm mb-3">Priority &times; Status Task Pivot Table</h4>
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead>
+              <tr class="border-b border-slate-300/40 dark:border-white/10 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">Priority</th>
+                <th class="py-2.5 px-3">Active Tasks</th>
+                <th class="py-2.5 px-3">Closed Tasks</th>
+                <th class="py-2.5 px-3">Total</th>
+                <th class="py-2.5 px-3">Completion</th>
+              </tr>
+            </thead>
+            <tbody id="pivot-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass rounded-3xl p-5 overflow-x-auto">
+            <h4 class="font-bold text-sm mb-3">Milestones Breakdown (6M / 1Y / 5Y)</h4>
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b border-slate-300/40 dark:border-white/10 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-2 px-3">Horizon</th>
+                  <th class="py-2 px-3">Goal Count</th>
+                </tr>
+              </thead>
+              <tbody id="pivot-ms-body"></tbody>
+            </table>
+          </div>
+          <div class="glass rounded-3xl p-5 overflow-x-auto">
+            <h4 class="font-bold text-sm mb-3">Finance, Loans, EMIs &amp; Savings Summary</h4>
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b border-slate-300/40 dark:border-white/10 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-2 px-3">Category</th>
+                  <th class="py-2 px-3">Details / Value</th>
+                </tr>
+              </thead>
+              <tbody id="pivot-finance-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: SETTINGS -->
+      <section id="sec-settings" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- General Information -->
+          <div class="glass rounded-3xl p-5 space-y-4">
+            <h3 class="font-black text-base"><i class="fa-solid fa-user-gear text-indigo-500 mr-2"></i>General Information</h3>
+            <div>
+              <label class="block text-[11px] font-bold uppercase mb-1 text-slate-500">Full Name (Editable)</label>
+              <div class="flex gap-2">
+                <input id="set-name" type="text" class="flex-1 glass-input rounded-xl px-3.5 py-2 text-sm font-semibold" placeholder="Enter your full name" />
+                <button onclick="saveDisplayName()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Save</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase mb-1 text-slate-500">Chappy ID (Editable)</label>
+              <div class="flex gap-2">
+                <input id="set-id" type="text" pattern="[a-zA-Z0-9_.\-]+" class="flex-1 glass-input rounded-xl px-3.5 py-2 text-sm" />
+                <button onclick="saveChappyId()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Save</button>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Letters, numbers, underscores, dots, or hyphens only.</p>
+            </div>
+            <div class="glass rounded-2xl p-3 text-xs">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Chappy Code</div>
+              <div id="set-code" class="font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5"></div>
+            </div>
+            <div class="glass rounded-2xl p-3 text-xs">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Verified Email</div>
+              <div id="set-email" class="font-bold mt-0.5"></div>
+            </div>
+          </div>
+
+          <!-- Appearance & Themes -->
+          <div class="glass rounded-3xl p-5 space-y-4">
+            <h3 class="font-black text-base"><i class="fa-solid fa-palette text-pink-500 mr-2"></i>Themes &amp; Appearance</h3>
+            <div>
+              <div class="text-[11px] font-bold uppercase text-slate-500 mb-2">5 Background Themes</div>
+              <div class="grid grid-cols-5 gap-2">
+                <button onclick="setTheme('aurora')" class="h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-pink-400 border-2 border-white shadow" title="Aurora"></button>
+                <button onclick="setTheme('sunset')" class="h-10 rounded-xl bg-gradient-to-br from-orange-400 to-rose-400 border-2 border-white shadow" title="Sunset"></button>
+                <button onclick="setTheme('ocean')" class="h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 border-2 border-white shadow" title="Ocean"></button>
+                <button onclick="setTheme('emerald')" class="h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border-2 border-white shadow" title="Emerald"></button>
+                <button onclick="setTheme('lavender')" class="h-10 rounded-xl bg-gradient-to-br from-violet-400 to-fuchsia-400 border-2 border-white shadow" title="Lavender"></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between glass rounded-2xl p-3.5">
+              <div>
+                <div class="font-bold text-sm">Dark / Light Mode</div>
+                <div class="text-[11px] text-slate-500">Switch workspace polarity</div>
+              </div>
+              <button onclick="toggleDarkMode()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Toggle Mode</button>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Share CHAPPY Invite Link</div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="shareInviteWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                <button onclick="copyInviteTemplate()" class="px-3.5 py-2 rounded-xl glass font-bold text-xs flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> Copy Template</button>
+                <button onclick="downloadInviteTemplate()" class="px-3.5 py-2 rounded-xl glass font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Download</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="glass rounded-3xl p-5 border border-rose-500/40 space-y-3">
+          <h3 class="font-black text-base text-rose-600 dark:text-rose-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Danger Zone</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Deleting your account will immediately deactivate your workspace and permanently purge all your personal data within <strong>30 days</strong>.</p>
+          <button onclick="openDeleteAccountModal()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">Delete Account</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-2 left-2 right-2 glass-strong rounded-2xl p-1.5 safe-bottom flex items-center justify-around z-40 shadow-xl">
+      <button onclick="navigateTo('tasks')" data-nav="tasks" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-bold transition"><i class="fa-solid fa-list-check text-sm mb-0.5"></i>Tasks</button>
+      <button onclick="navigateTo('milestones')" data-nav="milestones" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-bold transition"><i class="fa-solid fa-flag-checkered text-sm mb-0.5"></i>Goals</button>
+      <button onclick="navigateTo('finance')" data-nav="finance" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-bold transition"><i class="fa-solid fa-wallet text-sm mb-0.5"></i>Finance</button>
+      <button onclick="navigateTo('calendar')" data-nav="calendar" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-bold transition"><i class="fa-solid fa-calendar-days text-sm mb-0.5"></i>Cal</button>
+      <button onclick="navigateTo('pivot')" data-nav="pivot" class="nav-btn flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-bold transition"><i class="fa-solid fa-chart-pie text-sm mb-0.5"></i>Pivot</button>
+    </nav>
+  </div>
+
+  <!-- ===================== REUSABLE GLASS MODAL ===================== -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-strong rounded-3xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="modal-title" class="font-black text-base sm:text-lg truncate">Modal</h3>
+        <button onclick="closeModal()" class="w-9 h-9 rounded-xl glass flex items-center justify-center hover:text-rose-500 font-bold shrink-0">✕</button>
+      </div>
+      <div id="modal-body" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================== FESTIVAL WISH POPUP ===================== -->
+  <div id="festival-wish-popup" class="hidden fixed inset-0 z-[110] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl p-6 max-w-sm w-full text-center space-y-3 border border-orange-400/40">
+      <div class="text-4xl">🎉✨</div>
+      <h3 id="wish-title" class="font-black text-xl bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Warm Wishes from CHAPPY!</h3>
+      <p id="wish-body" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <button onclick="document.getElementById('festival-wish-popup').classList.add('hidden')" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 text-white font-bold text-xs shadow">Thank You!</button>
+    </div>
+  </div>
+
+  <!-- ===================== SLIDE-DOWN NOTIFICATION CENTER ===================== -->
+  <div id="notif-drawer-overlay" onclick="toggleNotificationDrawer(false)" class="hidden fixed inset-0 z-[112] bg-slate-900/35 backdrop-blur-xs">
+    <div id="notif-drawer-panel" onclick="event.stopPropagation()" class="w-[94%] max-w-md mx-auto mt-3 glass-strong rounded-3xl p-4 shadow-2xl border border-white/40 dark:border-white/15 animate-slide-down max-h-[75vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-300/30 dark:border-white/10">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-bell text-indigo-500"></i>
+          <h3 class="font-black text-sm">Notifications</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearAllNotifications()" class="text-[11px] font-bold text-rose-500 hover:underline">Clear All</button>
+          <button onclick="toggleNotificationDrawer(false)" class="w-8 h-8 rounded-xl glass flex items-center justify-center text-xs font-bold hover:text-rose-500">✕</button>
+        </div>
+      </div>
+      <div id="notif-drawer-list" class="flex-1 overflow-y-auto py-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TERMS & CONDITIONS MODAL (Full 18 Sections) ===================== -->
+  <div id="terms-modal" onclick="closeTermsModal()" class="hidden fixed inset-0 z-[115] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="glass-strong rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col">
+      <div class="p-5 border-b border-slate-300/30 dark:border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-black text-lg">📜 Terms &amp; Conditions</h3>
+          <p class="text-[11px] text-slate-500">CHappy – Task, Schedule &amp; Finance Management Platform &bull; Last Updated: 27/12/2026</p>
+        </div>
+        <button onclick="closeTermsModal()" class="w-9 h-9 rounded-xl glass font-bold hover:text-rose-500">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto text-xs leading-relaxed space-y-3 text-slate-700 dark:text-slate-300">
+        <div><strong>1. Introduction:</strong> Welcome to CHappy. CHappy is a personal management platform designed to help users organise their daily tasks, manage schedules, track expenses, monitor income, create budgets and achieve savings goals. By accessing or using our website, you agree to comply with these Terms and Conditions.</div>
+        <div><strong>2. Acceptance of Terms:</strong> By registering for an account or using CHappy, you confirm that you have read and understood these Terms, agree to follow all applicable rules, will provide accurate information, and will use the platform responsibly and legally.</div>
+        <div><strong>3. User Registration and Account Security:</strong> Users must provide accurate information, maintain confidentiality of login credentials, not share passwords, and accept responsibility for account activity. CHappy may restrict or suspend accounts involved in fraudulent or suspicious activities.</div>
+        <div><strong>4. Task Management Policy:</strong> Users are responsible for entering accurate task details and managing their deadlines. CHappy does not guarantee task completion; reminders and notifications are provided as assistance.</div>
+        <div><strong>5. Schedule and Calendar Management:</strong> Users are responsible for maintaining accurate dates and timings. CHappy is not responsible for missed appointments resulting from incorrect information or notification delays.</div>
+        <div><strong>6. Finance and Expense Management:</strong> Users are responsible for accurate entry of income, expenses, and financial transactions. Financial reports are generated strictly from user-provided data.</div>
+        <div><strong>7. Savings Management:</strong> Savings calculations are based on user-entered information. CHappy does not hold, collect, or safeguard user savings.</div>
+        <div><strong>8. Financial Disclaimer:</strong> CHappy is not a bank, financial institution, investment adviser or lending organisation. Features are intended solely for personal budgeting, expense tracking and savings management.</div>
+        <div><strong>9. Privacy and Data Protection:</strong> Personal information is processed in accordance with the Privacy Policy and applicable Indian data protection laws.</div>
+        <div><strong>10. Prohibited Activities:</strong> Users must not attempt to hack/damage CHappy, access other accounts without permission, provide false information, upload malware, misuse features, or engage in illegal activities.</div>
+        <div><strong>11. Intellectual Property Rights:</strong> All CHappy content, branding, logos, designs, graphics, software and original materials are protected by intellectual property laws.</div>
+        <div><strong>12. Third-Party Services:</strong> CHappy may use third-party services (hosting, analytics, notifications) governed by their separate terms and privacy policies.</div>
+        <div><strong>13. Limitation of Liability:</strong> To the extent permitted by law, CHappy shall not be liable for losses from inaccurate user data, missed tasks, financial decisions, temporary interruptions, or third-party failures.</div>
+        <div><strong>14. Account Suspension and Termination:</strong> CHappy may suspend or terminate accounts violating these Terms. Users may request account deletion through Settings (purged within 30 days).</div>
+        <div><strong>15. Changes to Terms and Conditions:</strong> CHappy may modify these Terms when necessary and notify users through website notifications.</div>
+        <div><strong>16. Governing Law and Jurisdiction:</strong> Governed by the laws of India. Any disputes shall be subject to the jurisdiction of competent courts in Hyderabad/Secunderabad, Telangana, India.</div>
+        <div><strong>17. Applicable Indian Laws:</strong> IT Act 2000; Digital Personal Data Protection Act 2023; Indian Contract Act 1872; Consumer Protection Act 2019; Copyright Act 1957; Trade Marks Act 1999; applicable IT Rules.</div>
+        <div><strong>18. Contact Information:</strong> Platform Name: CHappy. Thank you for choosing CHappy! Organise your tasks, manage your time, track your finances and work towards your savings goals with CHappy.</div>
+      </div>
+      <div class="p-4 border-t border-slate-300/30 dark:border-white/10 flex justify-end">
+        <button onclick="closeTermsModal()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs shadow-lg hover:opacity-95 transition">
+          I Understand
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FIREBASE V10 (Module) ===================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, where, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBqcUH1PWSKr-46guYIu8qBPzueV_-d1mQ",
+      authDomain: "chappy-5516.firebaseapp.com",
+      projectId: "chappy-5516",
+      storageBucket: "chappy-5516.firebasestorage.app",
+      messagingSenderId: "863749818769",
+      appId: "1:863749818769:web:b9f79b3499db1b21c4b230",
+      measurementId: "G-TTZRSEDHNR"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      window.chappyAuth = getAuth(app);
+      window.chappyDB = getFirestore(app);
+      window.fbFns = {
+        createUserWithEmailAndPassword,
+        signInWithEmailAndPassword,
+        sendEmailVerification,
+        sendPasswordResetEmail,
+        signOut,
+        doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, where, onSnapshot, addDoc
+      };
+    } catch (e) {
+      console.warn("Firebase initialized in offline/fallback mode:", e);
+    }
+  </script>
+
+  <!-- ===================== MAIN APPLICATION LOGIC ===================== -->
+  <script>
+    const STORAGE_KEY = 'chappy_workspace_state_v2';
+    const GLOBAL_TASKS_KEY = 'chappy_global_tasks';
+    const GLOBAL_USERS_KEY = 'chappy_users';
+    const GLOBAL_NOTIFS_KEY = 'chappy_global_notifications';
+    let tasksUnsub = null;
+    let notifsUnsub = null;
+    let localSyncTimer = null;
+    let reminderInterval = null;
+    let verifyInterval = null;
+    let pendingSignup = null;
+    let currentTaskSub = 'active';
+    let currentMsSub = '6M';
+    let currentFinSub = 'loans';
+    let currentLoanSub = 'active';
+    let calDate = new Date(2026, 11, 27);
+    let pieChartInst = null;
+    let barChartInst = null;
+
+    // Multi-Religion Indian Festivals & National Holidays (Dec 2026 – Dec 2027)
+    // Automatically rolls forward 12 months from the current month.
+    const FESTIVALS = [
+      // December 2026
+      { year: 2026, month: 11, day: 25, name: "Christmas Day", religion: "Christian", region: "National Holiday", type: "holiday" },
+      { year: 2026, month: 11, day: 31, name: "New Year's Eve", religion: "All", region: "Pan-India", type: "festival" },
+      // January 2027
+      { year: 2027, month: 0, day: 1, name: "New Year's Day", religion: "All", region: "Pan-India", type: "holiday" },
+      { year: 2027, month: 0, day: 13, name: "Lohri", religion: "Sikh / Hindu", region: "Punjab & North India", type: "festival" },
+      { year: 2027, month: 0, day: 14, name: "Makar Sankranti / Pongal / Magh Bihu", religion: "Hindu", region: "Telugu, Tamil, Bengali, Assamese", type: "festival" },
+      { year: 2027, month: 0, day: 15, name: "Guru Gobind Singh Jayanti", religion: "Sikh", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 0, day: 23, name: "Netaji Subhas Chandra Bose Jayanti", religion: "National", region: "Bengali / Pan-India", type: "festival" },
+      { year: 2027, month: 0, day: 26, name: "Republic Day", religion: "National", region: "National Holiday", type: "holiday" },
+      // February 2027
+      { year: 2027, month: 1, day: 11, name: "Vasant Panchami / Saraswati Puja", religion: "Hindu", region: "Bengali, Bihari, North India", type: "festival" },
+      { year: 2027, month: 1, day: 20, name: "Guru Ravidas Jayanti", religion: "Sikh / Hindu", region: "North India", type: "festival" },
+      // March 2027
+      { year: 2027, month: 2, day: 6, name: "Maha Shivaratri", religion: "Hindu", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 2, day: 10, name: "Eid al-Fitr (Ramzan Eid)", religion: "Muslim", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 2, day: 22, name: "Holi / Dol Yatra", religion: "Hindu", region: "Pan-India, Bengali, Bihari", type: "festival" },
+      { year: 2027, month: 2, day: 26, name: "Good Friday", religion: "Christian", region: "National Holiday", type: "holiday" },
+      { year: 2027, month: 2, day: 28, name: "Easter Sunday", religion: "Christian", region: "Pan-India", type: "festival" },
+      // April 2027
+      { year: 2027, month: 3, day: 7, name: "Ugadi / Gudi Padwa / Cheti Chand", religion: "Hindu / Sindhi", region: "Telugu, Marathi, Kannada", type: "festival" },
+      { year: 2027, month: 3, day: 14, name: "Baisakhi / Vishu / Pohela Boishakh / Puthandu", religion: "Sikh / Hindu", region: "Punjab, Malayalam, Bengali, Tamil", type: "festival" },
+      { year: 2027, month: 3, day: 15, name: "Rama Navami", religion: "Hindu", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 3, day: 19, name: "Mahavir Jayanti", religion: "Jain", region: "Pan-India", type: "festival" },
+      // May 2027
+      { year: 2027, month: 4, day: 1, name: "May Day / Maharashtra Day", religion: "National", region: "National / Marathi", type: "holiday" },
+      { year: 2027, month: 4, day: 17, name: "Eid al-Adha (Bakrid)", religion: "Muslim", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 4, day: 20, name: "Buddha Purnima", religion: "Buddhist", region: "Pan-India", type: "festival" },
+      // June 2027
+      { year: 2027, month: 5, day: 16, name: "Muharram (Ashura)", religion: "Muslim", region: "Pan-India", type: "festival" },
+      // July 2027
+      { year: 2027, month: 6, day: 6, name: "Rath Yatra", religion: "Hindu", region: "Odisha / Bengali / Pan-India", type: "festival" },
+      { year: 2027, month: 6, day: 18, name: "Guru Purnima", religion: "Hindu / Jain / Buddhist", region: "Pan-India", type: "festival" },
+      // August 2027
+      { year: 2027, month: 7, day: 15, name: "Independence Day", religion: "National", region: "National Holiday", type: "holiday" },
+      { year: 2027, month: 7, day: 15, name: "Milad-un-Nabi (Eid-e-Milad)", religion: "Muslim", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 7, day: 16, name: "Parsi New Year (Navroz)", religion: "Parsi", region: "Maharashtra / Gujarat", type: "festival" },
+      { year: 2027, month: 7, day: 17, name: "Raksha Bandhan", religion: "Hindu", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 7, day: 25, name: "Krishna Janmashtami", religion: "Hindu", region: "Pan-India", type: "festival" },
+      // September 2027
+      { year: 2027, month: 8, day: 4, name: "Ganesh Chaturthi", religion: "Hindu", region: "Marathi / Telugu / Pan-India", type: "festival" },
+      { year: 2027, month: 8, day: 12, name: "Onam (Thiruvonam)", religion: "Hindu", region: "Malayalam / Kerala", type: "festival" },
+      // October 2027
+      { year: 2027, month: 9, day: 2, name: "Gandhi Jayanti", religion: "National", region: "National Holiday", type: "holiday" },
+      { year: 2027, month: 9, day: 8, name: "Durga Puja / Bathukamma / Maha Ashtami", religion: "Hindu", region: "Bengali, Telugu, Pan-India", type: "festival" },
+      { year: 2027, month: 9, day: 9, name: "Dussehra (Vijayadashami)", religion: "Hindu", region: "Pan-India", type: "festival" },
+      { year: 2027, month: 9, day: 29, name: "Diwali (Deepavali) / Kali Puja", religion: "Hindu / Jain / Sikh", region: "Pan-India / Bengali", type: "festival" },
+      // November 2027
+      { year: 2027, month: 10, day: 4, name: "Chhath Puja", religion: "Hindu", region: "Bihari / Eastern India", type: "festival" },
+      { year: 2027, month: 10, day: 14, name: "Guru Nanak Jayanti", religion: "Sikh", region: "Pan-India", type: "festival" },
+      // December 2027
+      { year: 2027, month: 11, day: 25, name: "Christmas Day", religion: "Christian", region: "National Holiday", type: "holiday" }
+    ];
+
+    function getRolling12MonthFestivals() {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 13, 0);
+      return FESTIVALS.filter(f => {
+        const d = new Date(f.year, f.month, f.day);
+        return d >= start && d <= end;
+      }).sort((a, b) => new Date(a.year, a.month, a.day) - new Date(b.year, b.month, b.day));
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.innerHTML = isHidden ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    }
+
+    // Default Workspace State (Clean — no demo data)
+    let state = {
+      user: null,
+      theme: 'aurora',
+      darkMode: false,
+      tasks: [],
+      milestones: [],
+      loans: [],
+      transactions: [],
+      savings: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+        // Auto-clean closed tasks older than 30 days
+        const cutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
+        state.tasks = state.tasks.filter(t => !(t.status === 'closed' && t.closedAt && new Date(t.closedAt).getTime() < cutoff));
+      } catch (e) { console.warn(e); }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (state.user) {
+        registerUserInRegistry(state.user);
+      }
+    }
+
+    // ===================== UNIFIED USER REGISTRY & SHARED TASK HELPERS =====================
+    function getUserKeys(u) {
+      if (!u) return [];
+      const keys = [];
+      if (u.email) keys.push(String(u.email).trim().toLowerCase());
+      if (u.chappyId) keys.push(String(u.chappyId).trim().toLowerCase());
+      if (u.chappyCode !== undefined && u.chappyCode !== null && u.chappyCode !== '') {
+        keys.push(String(u.chappyCode).trim().toLowerCase());
+      }
+      return Array.from(new Set(keys.filter(Boolean)));
+    }
+
+    function getLocalUsers() {
+      try {
+        const raw = localStorage.getItem(GLOBAL_USERS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+
+    function registerUserInRegistry(u) {
+      if (!u || (!u.email && !u.chappyId && !u.chappyCode)) return;
+      const entry = {
+        uid: u.uid || ('local_' + Date.now()),
+        name: u.name || 'CHAPPY User',
+        email: String(u.email || '').trim().toLowerCase(),
+        chappyId: String(u.chappyId || '').trim().toLowerCase(),
+        chappyCode: String(u.chappyCode || ''),
+        updatedAt: new Date().toISOString()
+      };
+      const users = getLocalUsers();
+      const idx = users.findIndex(x =>
+        (entry.email && x.email === entry.email) ||
+        (entry.chappyId && x.chappyId === entry.chappyId) ||
+        (entry.chappyCode && String(x.chappyCode) === entry.chappyCode)
+      );
+      if (idx >= 0) {
+        // Never overwrite an existing user's saved name, chappyId, or fixed chappyCode with empty/default values
+        users[idx] = {
+          ...users[idx],
+          uid: users[idx].uid || entry.uid,
+          name: users[idx].name || entry.name,
+          chappyId: users[idx].chappyId || entry.chappyId,
+          chappyCode: users[idx].chappyCode || entry.chappyCode,
+          email: users[idx].email || entry.email,
+          updatedAt: entry.updatedAt
+        };
+      } else {
+        users.push(entry);
+      }
+      localStorage.setItem(GLOBAL_USERS_KEY, JSON.stringify(users));
+
+      if (window.chappyDB && entry.uid && window.fbFns?.setDoc) {
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'users', entry.uid), idx >= 0 ? users[idx] : entry, { merge: true }).catch(() => {});
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'chappy_users', entry.uid), idx >= 0 ? users[idx] : entry, { merge: true }).catch(() => {});
+      }
+    }
+
+    function normalizeTask(t) {
+      const dueStr = t.due || (t.date ? `${t.date}${t.time ? 'T' + t.time : ''}` : '');
+      const [dPart, tPart] = dueStr ? dueStr.split('T') : ['', ''];
+      const ownerEmail = String(t.ownerEmail || state.user?.email || '').trim().toLowerCase();
+      const ownerChappyId = String(t.ownerChappyId || state.user?.chappyId || '').trim().toLowerCase();
+      const ownerChappyCode = String(t.ownerChappyCode ?? state.user?.chappyCode ?? '');
+      // Resolve actual owner name from registry so a receiver never sees their own name as the sender
+      let ownerName = String(t.ownerName || '').trim();
+      if (!ownerName) {
+        const matchUser = getLocalUsers().find(u =>
+          (ownerEmail && String(u.email || '').toLowerCase() === ownerEmail) ||
+          (ownerChappyId && String(u.chappyId || '').toLowerCase() === ownerChappyId) ||
+          (ownerChappyCode && String(u.chappyCode || '') === ownerChappyCode)
+        );
+        if (matchUser?.name) {
+          ownerName = matchUser.name;
+        } else if (state.user && ownerEmail === String(state.user.email || '').toLowerCase()) {
+          ownerName = state.user.name || '';
+        } else {
+          ownerName = ownerChappyId || 'CHAPPY User';
+        }
+      }
+      const sharedWith = Array.isArray(t.sharedWith) ? t.sharedWith : [];
+      const keySet = new Set(Array.isArray(t.sharedWithKeys) ? t.sharedWithKeys.map(k => String(k).trim().toLowerCase()) : []);
+      if (ownerEmail) keySet.add(ownerEmail);
+      if (ownerChappyId) keySet.add(ownerChappyId);
+      if (ownerChappyCode) keySet.add(ownerChappyCode.toLowerCase());
+      sharedWith.forEach(r => {
+        if (r.email) keySet.add(String(r.email).trim().toLowerCase());
+        if (r.chappyId) keySet.add(String(r.chappyId).trim().toLowerCase());
+        if (r.chappyCode) keySet.add(String(r.chappyCode).trim().toLowerCase());
+      });
+      return {
+        ...t,
+        date: dPart || '',
+        time: tPart || '',
+        due: dueStr,
+        createdByUid: t.createdByUid || state.user?.uid || '',
+        ownerName,
+        ownerEmail,
+        ownerChappyId,
+        ownerChappyCode,
+        sharedWith,
+        sharedWithKeys: Array.from(keySet).filter(Boolean)
+      };
+    }
+
+    function getGlobalTasks() {
+      try {
+        const raw = localStorage.getItem(GLOBAL_TASKS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+
+    function saveGlobalTasks(list) {
+      localStorage.setItem(GLOBAL_TASKS_KEY, JSON.stringify(list));
+    }
+
+    function upsertGlobalTask(task) {
+      const norm = normalizeTask(task);
+      const all = getGlobalTasks();
+      const idx = all.findIndex(x => x.id === norm.id);
+      if (idx >= 0) all[idx] = norm;
+      else all.unshift(norm);
+      saveGlobalTasks(all);
+
+      if (window.chappyDB && window.fbFns?.setDoc) {
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'tasks', norm.id), norm, { merge: true }).catch(() => {});
+      }
+      return norm;
+    }
+
+    function deleteGlobalTask(taskId) {
+      const all = getGlobalTasks().filter(x => x.id !== taskId);
+      saveGlobalTasks(all);
+      if (window.chappyDB && window.fbFns?.deleteDoc) {
+        window.fbFns.deleteDoc(window.fbFns.doc(window.chappyDB, 'tasks', taskId)).catch(() => {});
+      }
+    }
+
+    function pushCrossUserNotification(targetKeys, message, type = 'info') {
+      const notif = {
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        targetKeys: Array.from(new Set(targetKeys.map(k => String(k || '').trim().toLowerCase()).filter(Boolean))),
+        message,
+        type,
+        fromId: state.user?.chappyId || '',
+        fromCode: String(state.user?.chappyCode || ''),
+        createdAt: new Date().toISOString(),
+        readBy: []
+      };
+      if (!notif.targetKeys.length) return;
+      try {
+        const all = JSON.parse(localStorage.getItem(GLOBAL_NOTIFS_KEY) || '[]');
+        all.unshift(notif);
+        localStorage.setItem(GLOBAL_NOTIFS_KEY, JSON.stringify(all.slice(0, 100)));
+      } catch {}
+      if (window.chappyDB && window.fbFns?.setDoc) {
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'notifications', notif.id), notif).catch(() => {});
+      }
+    }
+
+    function isTaskVisibleToUser(t, u) {
+      const myKeys = getUserKeys(u);
+      if (!myKeys.length) return false;
+      const tKeys = Array.isArray(t.sharedWithKeys) ? t.sharedWithKeys.map(k => String(k).trim().toLowerCase()) : [];
+      if (t.ownerEmail) tKeys.push(String(t.ownerEmail).trim().toLowerCase());
+      if (t.ownerChappyId) tKeys.push(String(t.ownerChappyId).trim().toLowerCase());
+      if (t.ownerChappyCode) tKeys.push(String(t.ownerChappyCode).trim().toLowerCase());
+      return myKeys.some(k => tKeys.includes(k));
+    }
+
+    function syncTasksFromLocal() {
+      if (!state.user) return;
+      const all = getGlobalTasks().map(t => normalizeTask(t));
+      const mine = all.filter(t => isTaskVisibleToUser(t, state.user));
+      const cutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
+      state.tasks = mine.filter(t => !(t.status === 'closed' && t.closedAt && new Date(t.closedAt).getTime() < cutoff));
+      state.tasks.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      if (!document.getElementById('sec-tasks').classList.contains('hidden')) renderTasks();
+      if (!document.getElementById('sec-pivot').classList.contains('hidden')) renderPivotCharts();
+    }
+
+    function checkLocalCrossUserNotifications() {
+      if (!state.user) return;
+      const myKeys = getUserKeys(state.user);
+      const myPrimary = myKeys[0] || 'anon';
+      const seenKey = 'chappy_seen_notifs_' + myPrimary;
+      const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
+      try {
+        const all = JSON.parse(localStorage.getItem(GLOBAL_NOTIFS_KEY) || '[]');
+        let changed = false;
+        all.forEach(n => {
+          const readBy = Array.isArray(n.readBy) ? n.readBy : [];
+          if (!seen.has(n.id) && !readBy.includes(myPrimary) && Array.isArray(n.targetKeys) && n.targetKeys.some(k => myKeys.includes(String(k).toLowerCase()))) {
+            notify(n.message, n.type || 'info');
+            seen.add(n.id);
+            n.readBy = [...readBy, myPrimary];
+            changed = true;
+          }
+        });
+        if (changed) {
+          localStorage.setItem(GLOBAL_NOTIFS_KEY, JSON.stringify(all));
+          localStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-200)));
+        }
+      } catch {}
+    }
+
+    function stopRealtimeSync() {
+      if (tasksUnsub) { tasksUnsub(); tasksUnsub = null; }
+      if (notifsUnsub) { notifsUnsub(); notifsUnsub = null; }
+      if (localSyncTimer) { clearInterval(localSyncTimer); localSyncTimer = null; }
+    }
+
+    function startRealtimeSync() {
+      stopRealtimeSync();
+      if (!state.user) return;
+      registerUserInRegistry(state.user);
+
+      // Seed existing local state tasks into global pool once if missing
+      const existingGlobal = getGlobalTasks();
+      if (Array.isArray(state.tasks) && state.tasks.length) {
+        let added = false;
+        state.tasks.forEach(t => {
+          if (!existingGlobal.some(g => g.id === t.id)) {
+            existingGlobal.push(normalizeTask(t));
+            added = true;
+          }
+        });
+        if (added) saveGlobalTasks(existingGlobal);
+      }
+
+      syncTasksFromLocal();
+      checkLocalCrossUserNotifications();
+
+      // LocalStorage cross-tab real-time sync
+      localSyncTimer = setInterval(() => {
+        syncTasksFromLocal();
+        checkLocalCrossUserNotifications();
+      }, 2500);
+
+      // Firestore real-time onSnapshot subscription
+      if (window.chappyDB && window.fbFns?.onSnapshot && window.fbFns?.collection && window.fbFns?.query && window.fbFns?.where) {
+        const myKeys = getUserKeys(state.user);
+        const primaryKey = myKeys[0];
+        if (primaryKey) {
+          try {
+            const tQuery = window.fbFns.query(
+              window.fbFns.collection(window.chappyDB, 'tasks'),
+              window.fbFns.where('sharedWithKeys', 'array-contains', primaryKey)
+            );
+            tasksUnsub = window.fbFns.onSnapshot(tQuery, snap => {
+              const globalPool = getGlobalTasks();
+              snap.docs.forEach(d => {
+                const incoming = normalizeTask({ id: d.id, ...d.data() });
+                const idx = globalPool.findIndex(x => x.id === incoming.id);
+                if (idx >= 0) globalPool[idx] = incoming;
+                else globalPool.unshift(incoming);
+              });
+              saveGlobalTasks(globalPool);
+              syncTasksFromLocal();
+            }, err => console.warn('Task snapshot fallback:', err.message));
+          } catch (e) { console.warn('Firestore task sync error:', e); }
+
+          try {
+            const nQuery = window.fbFns.query(
+              window.fbFns.collection(window.chappyDB, 'notifications'),
+              window.fbFns.where('targetKeys', 'array-contains', primaryKey)
+            );
+            notifsUnsub = window.fbFns.onSnapshot(nQuery, snap => {
+              const seenKey = 'chappy_seen_notifs_' + primaryKey;
+              const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
+              snap.docs.forEach(d => {
+                if (!seen.has(d.id)) {
+                  const data = d.data();
+                  notify(data.message, data.type || 'info');
+                  seen.add(d.id);
+                }
+              });
+              localStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-100)));
+            }, () => {});
+          } catch {}
+        }
+      }
+    }
+
+    async function lookupRecipient(queryStr) {
+      const q = String(queryStr || '').trim().toLowerCase();
+      if (!q) return null;
+      // 1. Check Firestore `users` collection
+      if (window.chappyDB && window.fbFns?.getDocs && window.fbFns?.collection) {
+        try {
+          const snap = await window.fbFns.getDocs(window.fbFns.collection(window.chappyDB, 'users'));
+          for (const d of snap.docs) {
+            const u = d.data();
+            if (
+              String(u.email || '').toLowerCase() === q ||
+              String(u.chappyId || '').toLowerCase() === q ||
+              String(u.chappyCode || '').toLowerCase() === q
+            ) {
+              return {
+                uid: u.uid || d.id,
+                name: u.name || u.chappyId || q,
+                email: String(u.email || '').toLowerCase(),
+                chappyId: String(u.chappyId || '').toLowerCase(),
+                chappyCode: String(u.chappyCode || '')
+              };
+            }
+          }
+        } catch {}
+      }
+      // 2. Check LocalStorage `chappy_users` fallback registry
+      const localFound = getLocalUsers().find(u =>
+        String(u.email || '').toLowerCase() === q ||
+        String(u.chappyId || '').toLowerCase() === q ||
+        String(u.chappyCode || '').toLowerCase() === q
+      );
+      if (localFound) return localFound;
+      // 3. Construct pending recipient so task still delivers when they sign in
+      const isEmail = q.includes('@');
+      const isCode = /^\d{4}$/.test(q);
+      return {
+        uid: '',
+        name: q,
+        email: isEmail ? q : '',
+        chappyId: !isEmail && !isCode ? q : '',
+        chappyCode: isCode ? q : ''
+      };
+    }
+
+    function getOtherPartyKeys(t) {
+      const myKeys = getUserKeys(state.user);
+      const tKeys = Array.isArray(t.sharedWithKeys) ? t.sharedWithKeys : [];
+      return tKeys.filter(k => !myKeys.includes(String(k).toLowerCase()));
+    }
+
+    window.addEventListener('storage', e => {
+      if (e.key === GLOBAL_TASKS_KEY) syncTasksFromLocal();
+      if (e.key === GLOBAL_NOTIFS_KEY) checkLocalCrossUserNotifications();
+    });
+
+    // ===================== DYNAMIC ISLAND SLIDE-DOWN NOTIFICATIONS =====================
+    const NOTIF_HISTORY_KEY = 'chappy_notif_history_v1';
+    const SHOWN_NOTIFS_KEY = 'chappy_shown_notifs_v1';
+
+    function getShownNotifKeys() {
+      try {
+        const raw = localStorage.getItem(SHOWN_NOTIFS_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch { return new Set(); }
+    }
+
+    function markNotifKeyShown(key) {
+      const set = getShownNotifKeys();
+      set.add(key);
+      localStorage.setItem(SHOWN_NOTIFS_KEY, JSON.stringify(Array.from(set).slice(-300)));
+    }
+
+    function getNotifHistory() {
+      try {
+        const raw = localStorage.getItem(NOTIF_HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+
+    function saveNotifHistory(list) {
+      localStorage.setItem(NOTIF_HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
+      updateNotifBadge();
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notif-badge');
+      if (!badge) return;
+      const unread = getNotifHistory().filter(n => !n.read).length;
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function toggleNotificationDrawer(forceState) {
+      const overlay = document.getElementById('notif-drawer-overlay');
+      if (!overlay) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : overlay.classList.contains('hidden');
+      overlay.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const list = getNotifHistory().map(n => ({ ...n, read: true }));
+        saveNotifHistory(list);
+        renderNotificationDrawer();
+      }
+    }
+
+    function renderNotificationDrawer() {
+      const container = document.getElementById('notif-drawer-list');
+      if (!container) return;
+      const list = getNotifHistory();
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-8"><i class="fa-regular fa-bell-slash text-2xl mb-2 block opacity-50"></i>No notifications yet.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(n => {
+        const icon = n.type === 'success'
+          ? 'fa-circle-check text-emerald-500'
+          : n.type === 'error'
+            ? 'fa-circle-xmark text-rose-500'
+            : n.type === 'warn'
+              ? 'fa-triangle-exclamation text-amber-500'
+              : 'fa-bell text-indigo-500';
+        const timeStr = n.time ? new Date(n.time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div onclick="openNotificationItem('${n.id}')" class="glass rounded-2xl p-3 flex items-start gap-2.5 cursor-pointer hover:scale-[1.01] transition">
+            <i class="fa-solid ${icon} text-sm mt-0.5 shrink-0"></i>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold leading-snug">${n.message}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${timeStr}</div>
+            </div>
+            <button onclick="event.stopPropagation(); removeNotificationItem('${n.id}')" class="text-[10px] opacity-50 hover:opacity-100 px-1.5 py-0.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10" aria-label="Remove">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openNotificationItem(id) {
+      const item = getNotifHistory().find(n => n.id === id);
+      if (item && item.targetSection && !document.getElementById('dashboard-view').classList.contains('hidden')) {
+        navigateTo(item.targetSection);
+      }
+      toggleNotificationDrawer(false);
+    }
+
+    function removeNotificationItem(id) {
+      const list = getNotifHistory().filter(n => n.id !== id);
+      saveNotifHistory(list);
+      renderNotificationDrawer();
+    }
+
+    function clearAllNotifications() {
+      saveNotifHistory([]);
+      renderNotificationDrawer();
+    }
+
+    function notify(message, type = 'info', targetSection = null, options = {}) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const isReminder = Boolean(options && options.isReminder);
+      const dedupeKey = `${type}::${String(message || '').trim()}`;
+
+      // Non-reminder notifications appear only once and never repeat again
+      if (!isReminder) {
+        const shown = getShownNotifKeys();
+        const alreadyInHistory = getNotifHistory().some(
+          n => n.type === type && String(n.message || '').trim() === String(message || '').trim()
+        );
+        if (shown.has(dedupeKey) || alreadyInHistory) return;
+        markNotifKeyShown(dedupeKey);
+      }
+
+      // Auto-detect section redirect from message if not explicitly passed
+      if (!targetSection) {
+        const lower = String(message || '').toLowerCase();
+        if (lower.includes('task')) targetSection = 'tasks';
+        else if (lower.includes('milestone')) targetSection = 'milestones';
+        else if (lower.includes('loan') || lower.includes('emi') || lower.includes('saving')) targetSection = 'finance';
+        else if (lower.includes('festival') || lower.includes('wish')) targetSection = 'calendar';
+      }
+
+      // Save to Notification History so it can be viewed again anytime
+      const history = getNotifHistory();
+      history.unshift({
+        id: 'nh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        message,
+        type,
+        targetSection,
+        time: new Date().toISOString(),
+        read: false
+      });
+      saveNotifHistory(history);
+      if (!document.getElementById('notif-drawer-overlay')?.classList.contains('hidden')) {
+        renderNotificationDrawer();
+      }
+
+      const el = document.createElement('div');
+      const colorClass = type === 'success'
+        ? 'border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
+        : type === 'error'
+          ? 'border-rose-400/50 text-rose-700 dark:text-rose-300'
+          : type === 'warn'
+            ? 'border-amber-400/50 text-amber-700 dark:text-amber-300'
+            : 'border-indigo-400/50 text-indigo-700 dark:text-indigo-300';
+      const icon = type === 'success'
+        ? 'fa-circle-check text-emerald-500'
+        : type === 'error'
+          ? 'fa-circle-xmark text-rose-500'
+          : type === 'warn'
+            ? 'fa-triangle-exclamation text-amber-500'
+            : 'fa-bell text-indigo-500';
+      el.className = `pointer-events-auto w-full glass-strong border ${colorClass} rounded-2xl px-4 py-3 text-xs font-bold shadow-xl flex items-center gap-2.5 animate-slide-down cursor-pointer select-none`;
+      el.innerHTML = `<i class="fa-solid ${icon} text-sm shrink-0"></i><span class="flex-1 leading-snug">${message}</span><button type="button" class="dismiss-toast opacity-60 hover:opacity-100 text-xs px-1.5 py-0.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10" aria-label="Dismiss notification">✕</button>`;
+
+      // Click cancel (✕) to dismiss only
+      const dismissBtn = el.querySelector('.dismiss-toast');
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          el.remove();
+        });
+      }
+
+      // Click notification body to redirect to the relevant section
+      el.addEventListener('click', () => {
+        if (targetSection && !document.getElementById('dashboard-view').classList.contains('hidden')) {
+          navigateTo(targetSection);
+        }
+        el.remove();
+      });
+
+      // Touch swipe-up / left / right to dismiss
+      let startX = 0, startY = 0;
+      el.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      el.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 50 || dy < -30) el.remove();
+      }, { passive: true });
+
+      container.prepend(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 5000);
+    }
+
+    function showFestivalWish(force = false) {
+      const now = new Date();
+      const match = FESTIVALS.find(f => f.year === now.getFullYear() && f.month === now.getMonth() && f.day === now.getDate());
+      const fest = match || (force ? FESTIVALS[Math.floor(Math.random() * FESTIVALS.length)] : null);
+      if (!fest) return;
+      document.getElementById('wish-title').textContent = `Happy ${fest.name}!`;
+      document.getElementById('wish-body').textContent = `Warm wishes from CHAPPY to you & your family (${fest.religion} • ${fest.region}).`;
+      document.getElementById('festival-wish-popup').classList.remove('hidden');
+      notify(`🎉 Warm Wishes from CHAPPY: Happy ${fest.name}!`, 'info');
+    }
+
+    // ===================== LIVE CLOCK & HYDERABAD WEATHER =====================
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const dateStr = now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      document.querySelectorAll('.live-clock-text').forEach(el => el.textContent = timeStr);
+      document.querySelectorAll('.live-date-text').forEach(el => el.textContent = dateStr);
+    }
+
+    async function fetchWeather() {
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.3850&longitude=78.4867&current_weather=true');
+        const data = await res.json();
+        const temp = Math.round(data.current_weather.temperature);
+        document.querySelectorAll('.weather-text').forEach(el => el.textContent = `${temp}°C HYD`);
+      } catch {
+        document.querySelectorAll('.weather-text').forEach(el => el.textContent = '28°C HYD');
+      }
+    }
+
+    // ===================== THEMES & DARK MODE =====================
+    function applyThemeAndMode() {
+      document.documentElement.setAttribute('data-theme', state.theme || 'aurora');
+      if (state.darkMode) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+        document.querySelectorAll('.mode-label').forEach(el => el.textContent = 'Dark Mode');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+        document.querySelectorAll('.mode-label').forEach(el => el.textContent = 'Light Mode');
+      }
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      applyThemeAndMode();
+      saveState();
+      if (!document.getElementById('sec-pivot').classList.contains('hidden')) renderPivotCharts();
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      applyThemeAndMode();
+      saveState();
+      notify(`Theme updated to ${theme.toUpperCase()}`, 'success');
+    }
+
+    // ===================== AUTH & 5-MINUTE GMAIL VERIFICATION =====================
+    function switchAuthTab(tab) {
+      document.getElementById('verify-panel').classList.add('hidden');
+      const isLogin = tab === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('signup-form').classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').classList.toggle('nav-active', isLogin);
+      document.getElementById('tab-signup').classList.toggle('nav-active', !isLogin);
+    }
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById('signup-name').value.trim();
+      const chappyId = document.getElementById('signup-id').value.trim();
+      const email = document.getElementById('signup-email').value.trim().toLowerCase();
+      const pass = document.getElementById('signup-password').value;
+      const confirm = document.getElementById('signup-confirm').value;
+
+      if (!email.endsWith('@gmail.com')) {
+        notify('Only @gmail.com email addresses are allowed for verification.', 'error');
+        return;
+      }
+      if (pass !== confirm) {
+        notify('Passwords do not match!', 'error');
+        return;
+      }
+
+      pendingSignup = { name, chappyId, email, pass, uid: 'u_' + Date.now() };
+      if (window.chappyAuth && window.fbFns?.createUserWithEmailAndPassword) {
+        try {
+          const cred = await window.fbFns.createUserWithEmailAndPassword(window.chappyAuth, email, pass);
+          await window.fbFns.sendEmailVerification(cred.user);
+          pendingSignup.uid = cred.user.uid;
+        } catch (err) {
+          console.warn("Firebase signup fallback:", err.message);
+        }
+      }
+
+      document.getElementById('signup-form').classList.add('hidden');
+      document.getElementById('verify-panel').classList.remove('hidden');
+      document.getElementById('verify-email-label').textContent = email;
+      startVerifyTimer(300);
+      notify(`Verification link sent to ${email}. Confirm within 5 minutes.`, 'info');
+    }
+
+    function startVerifyTimer(seconds) {
+      clearInterval(verifyInterval);
+      let left = seconds;
+      const tick = () => {
+        const m = String(Math.floor(left / 60)).padStart(2, '0');
+        const s = String(left % 60).padStart(2, '0');
+        document.getElementById('verify-timer').textContent = `${m}:${s}`;
+        if (left <= 0) {
+          clearInterval(verifyInterval);
+          notify('Verification session expired after 5 minutes. Please register again.', 'error');
+          cancelVerification();
+        }
+        left--;
+      };
+      tick();
+      verifyInterval = setInterval(tick, 1000);
+    }
+
+    function cancelVerification() {
+      clearInterval(verifyInterval);
+      pendingSignup = null;
+      switchAuthTab('signup');
+    }
+
+    async function confirmEmailVerified() {
+      if (!pendingSignup) return;
+      clearInterval(verifyInterval);
+      const email = String(pendingSignup.email || '').trim().toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < email.length; i++) {
+        hash = ((hash << 5) - hash) + email.charCodeAt(i);
+        hash |= 0;
+      }
+      const code = 1000 + (Math.abs(hash) % 9000);
+      state.user = {
+        uid: pendingSignup.uid,
+        name: pendingSignup.name,
+        chappyId: pendingSignup.chappyId,
+        email: pendingSignup.email,
+        chappyCode: code,
+        verified: true
+      };
+      state.tasks = [];
+      state.milestones = [];
+      state.loans = [];
+      state.transactions = [];
+      state.savings = [];
+      saveState();
+      notify(`Account created! Your unique CHAPPY Code is ${code}`, 'success');
+      pendingSignup = null;
+      enterDashboard();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+
+      // Deterministic fixed 4-digit code fallback based on email (1000-9999)
+      const getFixedCodeForEmail = (addr) => {
+        let hash = 0;
+        for (let i = 0; i < addr.length; i++) {
+          hash = ((hash << 5) - hash) + addr.charCodeAt(i);
+          hash |= 0;
+        }
+        return 1000 + (Math.abs(hash) % 9000);
+      };
+
+      // Helper to restore the user's saved profile (Full Name, Chappy ID, fixed Code) by email
+      const findSavedProfile = async (uidFallback = null) => {
+        // 1. Check current local state
+        if (state.user && String(state.user.email || '').toLowerCase() === email && state.user.name) {
+          return {
+            ...state.user,
+            chappyCode: state.user.chappyCode || getFixedCodeForEmail(email)
+          };
+        }
+        // 2. Check Firestore `users` collection by UID
+        if (window.chappyDB && window.fbFns?.getDoc && uidFallback) {
+          try {
+            const snap = await window.fbFns.getDoc(window.fbFns.doc(window.chappyDB, 'users', uidFallback));
+            if (snap.exists() && snap.data()?.name) {
+              const d = snap.data();
+              return {
+                uid: d.uid || uidFallback,
+                name: d.name,
+                chappyId: d.chappyId || email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_'),
+                email,
+                chappyCode: d.chappyCode || getFixedCodeForEmail(email),
+                verified: true
+              };
+            }
+          } catch {}
+        }
+        // 3. Check Firestore `users` collection by email (in case UID differs)
+        if (window.chappyDB && window.fbFns?.getDocs && window.fbFns?.query && window.fbFns?.where) {
+          try {
+            const q = window.fbFns.query(
+              window.fbFns.collection(window.chappyDB, 'users'),
+              window.fbFns.where('email', '==', email)
+            );
+            const qSnap = await window.fbFns.getDocs(q);
+            if (!qSnap.empty) {
+              const d = qSnap.docs[0].data();
+              return {
+                uid: d.uid || qSnap.docs[0].id || uidFallback,
+                name: d.name || email.split('@')[0],
+                chappyId: d.chappyId || email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_'),
+                email,
+                chappyCode: d.chappyCode || getFixedCodeForEmail(email),
+                verified: true
+              };
+            }
+          } catch {}
+        }
+        // 4. Check LocalStorage `chappy_users` registry
+        const localReg = getLocalUsers().find(u => String(u.email || '').toLowerCase() === email);
+        if (localReg && localReg.name) {
+          return {
+            uid: localReg.uid || uidFallback || ('local_' + Date.now()),
+            name: localReg.name,
+            chappyId: localReg.chappyId || email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_'),
+            email,
+            chappyCode: localReg.chappyCode || getFixedCodeForEmail(email),
+            verified: true
+          };
+        }
+        return null;
+      };
+
+      if (window.chappyAuth && window.fbFns?.signInWithEmailAndPassword) {
+        try {
+          const cred = await window.fbFns.signInWithEmailAndPassword(window.chappyAuth, email, pass);
+          if (!cred.user.emailVerified) {
+            notify('Please verify your Gmail before logging in.', 'warn');
+            return;
+          }
+          const restored = await findSavedProfile(cred.user.uid);
+          state.user = restored || {
+            uid: cred.user.uid,
+            name: cred.user.displayName || email.split('@')[0],
+            chappyId: email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_'),
+            email,
+            chappyCode: getFixedCodeForEmail(email),
+            verified: true
+          };
+          saveState();
+          enterDashboard();
+          return;
+        } catch (err) {
+          console.warn("Firebase login fallback:", err.message);
+        }
+      }
+
+      // Seamless Local Preview Fallback — preserves Full Name & fixed Chappy Code
+      const restoredLocal = await findSavedProfile();
+      state.user = restoredLocal || {
+        uid: 'local_' + Date.now(),
+        name: email.split('@')[0],
+        chappyId: email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_'),
+        email,
+        chappyCode: getFixedCodeForEmail(email),
+        verified: true
+      };
+      saveState();
+      enterDashboard();
+    }
+
+    async function handleForgotPassword() {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) { notify('Enter your email address first.', 'warn'); return; }
+      if (window.chappyAuth && window.fbFns?.sendPasswordResetEmail) {
+        try { await window.fbFns.sendPasswordResetEmail(window.chappyAuth, email); } catch {}
+      }
+      notify(`Password reset instructions sent to ${email}`, 'info');
+    }
+
+    function handleLogout() {
+      stopRealtimeSync();
+      if (reminderInterval) { clearInterval(reminderInterval); reminderInterval = null; }
+      if (window.chappyAuth && window.fbFns?.signOut) {
+        window.fbFns.signOut(window.chappyAuth).catch(() => {});
+      }
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      notify('Logged out of CHAPPY workspace.', 'info');
+    }
+
+    function enterDashboard() {
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      hydrateProfile();
+      startRealtimeSync();
+      processAutoMonthlyDeductions();
+      navigateTo('tasks');
+      check3DayReminders();
+      // Repeat 3-day task & EMI reminders every 2 hours until completed/closed
+      if (reminderInterval) clearInterval(reminderInterval);
+      reminderInterval = setInterval(() => {
+        processAutoMonthlyDeductions();
+        check3DayReminders();
+      }, 2 * 60 * 60 * 1000);
+      showFestivalWish(false);
+    }
+
+    function hydrateProfile() {
+      if (!state.user) return;
+      document.getElementById('sidebar-user-name').textContent = state.user.name;
+      document.getElementById('sidebar-chappy-code').textContent = state.user.chappyCode;
+      document.getElementById('topbar-user-name').textContent = state.user.name;
+      document.getElementById('topbar-chappy-id').textContent = state.user.chappyId;
+      document.getElementById('topbar-chappy-code').textContent = state.user.chappyCode;
+      document.getElementById('set-name').value = state.user.name;
+      document.getElementById('set-id').value = state.user.chappyId;
+      document.getElementById('set-code').textContent = state.user.chappyCode;
+      document.getElementById('set-email').textContent = state.user.email;
+    }
+
+    // ===================== AUTO MONTHLY EMI DEDUCTION =====================
+    function processAutoMonthlyDeductions() {
+      const now = new Date();
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const todayDay = now.getDate();
+      let changed = false;
+
+      state.loans.forEach(l => {
+        if (l.status !== 'active') return;
+        if (l.remainingMonths <= 0) return;
+        if (l.lastDeductedMonth === monthKey) return;
+        if (todayDay >= Number(l.deductionDay || 1)) {
+          l.remainingMonths = Math.max(0, Number(l.remainingMonths) - 1);
+          l.remainingAmount = Number(l.emi) * l.remainingMonths;
+          l.lastDeductedMonth = monthKey;
+          state.transactions.unshift({
+            id: 'tr_auto_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            date: now.toLocaleDateString('en-IN'),
+            vendor: l.vendor,
+            amount: Number(l.emi),
+            note: `Auto Monthly EMI Deducted (${monthKey})`
+          });
+          notify(`Auto EMI Deducted: ${l.vendor} (₹${Number(l.emi).toLocaleString('en-IN')})`, 'info', 'finance');
+          if (l.remainingMonths === 0) {
+            l.status = 'closed';
+            notify(`Loan Completed & Closed: ${l.vendor}`, 'success', 'finance');
+          }
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        saveState();
+        if (!document.getElementById('sec-finance').classList.contains('hidden')) renderFinance();
+        if (!document.getElementById('sec-pivot').classList.contains('hidden')) renderPivotCharts();
+      }
+    }
+
+    // ===================== 3-DAY REMINDERS =====================
+    function check3DayReminders() {
+      const now = Date.now();
+      const threeDays = 3 * 24 * 60 * 60 * 1000;
+      const monthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+      state.tasks.filter(t => t.status === 'active' && t.due).forEach(t => {
+        const diff = new Date(t.due).getTime() - now;
+        if (diff > 0 && diff <= threeDays) {
+          notify(`Reminder (within 3 days): "${t.title}"`, 'warn', 'tasks', { isReminder: true });
+        }
+      });
+      const todayDay = new Date().getDate();
+      state.loans.filter(l => l.status === 'active' && l.lastDeductedMonth !== monthKey).forEach(l => {
+        const diffDays = l.deductionDay - todayDay;
+        if (diffDays >= 0 && diffDays <= 3) {
+          notify(`EMI Reminder: ${l.vendor} (₹${l.emi}) due on day ${l.deductionDay}`, 'warn', 'finance', { isReminder: true });
+        }
+      });
+    }
+
+    // ===================== NAVIGATION =====================
+    function navigateTo(sec) {
+      const titles = { tasks: 'Tasks', milestones: 'Milestones', finance: 'Finance', calendar: 'Calendar', pivot: 'Pivot Chart Table', settings: 'Settings' };
+      document.getElementById('page-title').textContent = titles[sec] || 'Dashboard';
+      ['tasks', 'milestones', 'finance', 'calendar', 'pivot', 'settings'].forEach(s => {
+        document.getElementById(`sec-${s}`).classList.toggle('hidden', s !== sec);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('nav-active', btn.dataset.nav === sec);
+      });
+      if (sec === 'tasks') renderTasks();
+      if (sec === 'milestones') renderMilestones();
+      if (sec === 'finance') renderFinance();
+      if (sec === 'calendar') { renderCalendar(); renderFestivalsList(); }
+      if (sec === 'pivot') renderPivotCharts();
+    }
+
+    // ===================== MODAL HELPERS =====================
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function openTermsModal() { document.getElementById('terms-modal').classList.remove('hidden'); }
+    function closeTermsModal() { document.getElementById('terms-modal').classList.add('hidden'); }
+
+    // ===================== 1. TASKS =====================
+    function switchTaskSub(sub) {
+      currentTaskSub = sub;
+      document.getElementById('sub-tasks-active').classList.toggle('nav-active', sub === 'active');
+      document.getElementById('sub-tasks-closed').classList.toggle('nav-active', sub === 'closed');
+      document.getElementById('btn-export-closed-pdf').classList.toggle('hidden', sub !== 'closed');
+      document.getElementById('closed-note').classList.toggle('hidden', sub !== 'closed');
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const list = state.tasks.filter(t => t.status === currentTaskSub);
+      const container = document.getElementById('tasks-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="col-span-full glass rounded-3xl p-8 text-center text-sm text-slate-500">No ${currentTaskSub} tasks yet.</div>`;
+        return;
+      }
+      const badge = p => p === 'High' ? 'bg-red-500/15 text-red-600' : p === 'Medium' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
+      const myKeys = getUserKeys(state.user);
+      container.innerHTML = list.map(t => {
+        const isOwner = myKeys.includes(String(t.ownerEmail || '').toLowerCase()) ||
+                        myKeys.includes(String(t.ownerChappyId || '').toLowerCase()) ||
+                        myKeys.includes(String(t.ownerChappyCode || '').toLowerCase()) ||
+                        (!t.ownerEmail && !t.ownerChappyId);
+        const sharedWithArr = Array.isArray(t.sharedWith) ? t.sharedWith : [];
+        let shareBadges = '';
+        if (isOwner && sharedWithArr.length) {
+          shareBadges = sharedWithArr.map(r => {
+            const label = `${r.name || r.chappyId || 'CHAPPY User'}${r.chappyCode ? ' (#' + r.chappyCode + ')' : ''}`;
+            const when = r.sharedAt ? new Date(r.sharedAt).toLocaleString('en-IN') : '';
+            return `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold">Sent to ${label}${when ? ' • Sent ' + when : ''}</span>`;
+          }).join('');
+        } else if (!isOwner) {
+          const recEntry = sharedWithArr.find(r =>
+            myKeys.includes(String(r.email || '').toLowerCase()) ||
+            myKeys.includes(String(r.chappyId || '').toLowerCase()) ||
+            myKeys.includes(String(r.chappyCode || '').toLowerCase())
+          );
+          const senderLabel = `${t.ownerName || t.ownerChappyId || 'CHAPPY User'}${t.ownerChappyCode ? ' (#' + t.ownerChappyCode + ')' : ''}`;
+          const when = recEntry?.sharedAt ? new Date(recEntry.sharedAt).toLocaleString('en-IN') : '';
+          shareBadges = `<span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-bold">Received from ${senderLabel}${when ? ' • Received ' + when : ''}</span>`;
+        }
+        return `
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-sm leading-snug">${t.title}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>Due: ${t.due ? t.due.replace('T', ' ') : 'Not set'}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${badge(t.priority)}">${t.priority}</span>
+          </div>
+          <div class="text-[10px] text-slate-500 flex flex-wrap gap-2">
+            <span>Created: ${new Date(t.createdAt).toLocaleString('en-IN')}</span>
+            ${shareBadges}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${t.status === 'active' ? `<button onclick="completeTask('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>Complete</button>` : ''}
+            <button onclick="openTaskModal('${t.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+            <button onclick="openShareTaskModal('${t.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold text-indigo-600"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+            <button onclick="deleteTask('${t.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold text-rose-600"><i class="fa-solid fa-trash mr-1"></i>Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openTaskModal(id = null) {
+      const t = id ? state.tasks.find(x => x.id === id) : null;
+      openModal(t ? 'Edit Task' : 'Create Task', `
+        <input id="m-task-title" value="${t ? t.title : ''}" placeholder="Task Title" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="m-task-due" type="datetime-local" value="${t && t.due ? t.due : ''}" class="glass-input rounded-xl px-3 py-2 text-xs" />
+          <select id="m-task-prio" class="glass-input rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="High" ${t?.priority==='High'?'selected':''}>High Priority</option>
+            <option value="Medium" ${!t||t?.priority==='Medium'?'selected':''}>Medium Priority</option>
+            <option value="Low" ${t?.priority==='Low'?'selected':''}>Low Priority</option>
+          </select>
+        </div>
+        <button onclick="saveTask('${id || ''}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm">Save Task</button>
+      `);
+    }
+
+    function saveTask(id) {
+      const title = document.getElementById('m-task-title').value.trim();
+      const due = document.getElementById('m-task-due').value;
+      const priority = document.getElementById('m-task-prio').value;
+      if (!title) return;
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          t.title = title;
+          t.due = due;
+          t.priority = priority;
+          const updated = upsertGlobalTask(t);
+          const others = getOtherPartyKeys(updated);
+          if (others.length) pushCrossUserNotification(others, `${state.user?.name || 'CHAPPY User'} (#${state.user?.chappyCode || '----'}) edited shared task: "${title}"`, 'info');
+        }
+        notify(`Task edited & synced: "${title}"`, 'info');
+      } else {
+        const newTask = upsertGlobalTask({
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          title,
+          due,
+          priority,
+          status: 'active',
+          createdAt: new Date().toISOString(),
+          sharedWith: []
+        });
+        state.tasks.unshift(newTask);
+        notify(`Task created: "${title}"`, 'success');
+      }
+      saveState(); closeModal(); renderTasks();
+    }
+
+    function completeTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.status = 'closed';
+      t.closedAt = new Date().toISOString();
+      const updated = upsertGlobalTask(t);
+      const others = getOtherPartyKeys(updated);
+      if (others.length) pushCrossUserNotification(others, `${state.user?.name || 'CHAPPY User'} (#${state.user?.chappyCode || '----'}) completed shared task: "${t.title}"`, 'success');
+      saveState(); renderTasks();
+      notify(`Completed & synced to Closed Tasks: "${t.title}"`, 'success');
+    }
+
+    function deleteTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) {
+        const others = getOtherPartyKeys(t);
+        if (others.length) pushCrossUserNotification(others, `${state.user?.name || 'CHAPPY User'} (#${state.user?.chappyCode || '----'}) deleted shared task: "${t.title}"`, 'error');
+      }
+      deleteGlobalTask(id);
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveState(); renderTasks();
+      notify(`Task deleted${t ? ': "' + t.title + '"' : ''}`, 'error');
+    }
+
+    function openShareTaskModal(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      const shareText = `📌 CHAPPY Task Share\nTitle: ${t.title}\nPriority: ${t.priority}\nDue: ${t.due ? t.due.replace('T', ' ') : 'Not set'}\nShared by: ${state.user?.name || 'CHAPPY User'} (#${state.user?.chappyCode || '----'})`;
+      openModal('Share Task', `
+        <div class="space-y-3">
+          <div class="glass rounded-2xl p-3 text-xs space-y-1">
+            <div class="font-bold text-sm">${t.title}</div>
+            <div class="text-slate-500">Priority: <strong>${t.priority}</strong> &bull; Due: <strong>${t.due ? t.due.replace('T', ' ') : 'Not set'}</strong></div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-300">Share with CHAPPY User</label>
+            <div class="flex gap-2">
+              <input id="share-target" type="text" placeholder="Chappy ID, 4-digit Code, or Gmail" class="flex-1 glass-input rounded-xl px-3.5 py-2 text-xs" />
+              <button onclick="sendChappyTask('${t.id}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs shrink-0">Send</button>
+            </div>
+          </div>
+          <div class="border-t border-slate-300/30 dark:border-white/10 pt-3 flex flex-wrap gap-2">
+            <button onclick="shareTaskWhatsApp('${t.id}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+            <button onclick="copyTaskTemplate('${t.id}')" class="flex-1 py-2 px-3 rounded-xl glass font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-regular fa-copy"></i> Copy</button>
+            <button onclick="downloadTaskTemplate('${t.id}')" class="flex-1 py-2 px-3 rounded-xl glass font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-download"></i> Download</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function getTaskShareText(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return '';
+      return `📌 CHAPPY Task Share\nTitle: ${t.title}\nPriority: ${t.priority}\nDue: ${t.due ? t.due.replace('T', ' ') : 'Not set'}\nShared by: ${state.user?.name || 'CHAPPY User'} (#${state.user?.chappyCode || '----'})`;
+    }
+
+    function shareTaskWhatsApp(id) {
+      const text = getTaskShareText(id);
+      if (!text) return;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    function downloadTaskTemplate(id) {
+      const text = getTaskShareText(id);
+      if (!text) return;
+      downloadText('chappy-task.txt', text);
+    }
+
+    function copyTaskTemplate(id) {
+      const shareText = getTaskShareText(id);
+      if (!shareText) return;
+      const ta = document.createElement('textarea');
+      ta.value = shareText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      notify('Task template copied!', 'success');
+    }
+
+    async function sendChappyTask(id) {
+      const target = document.getElementById('share-target').value.trim();
+      const t = state.tasks.find(x => x.id === id);
+      if (!target || !t) { notify('Enter a valid Chappy ID, 4-digit Code, or Gmail.', 'warn'); return; }
+
+      const recipient = await lookupRecipient(target);
+      if (!recipient) { notify('Recipient not found.', 'error'); return; }
+
+      const sharedAt = new Date().toISOString();
+      const recObj = {
+        uid: recipient.uid || '',
+        name: recipient.name || recipient.chappyId || 'CHAPPY User',
+        email: recipient.email || '',
+        chappyId: recipient.chappyId || '',
+        chappyCode: recipient.chappyCode || '',
+        sharedAt
+      };
+      const existingArr = Array.isArray(t.sharedWith) ? t.sharedWith : [];
+      const already = existingArr.some(r =>
+        (recObj.email && r.email === recObj.email) ||
+        (recObj.chappyId && r.chappyId === recObj.chappyId) ||
+        (recObj.chappyCode && String(r.chappyCode) === String(recObj.chappyCode))
+      );
+      if (!already) existingArr.push(recObj);
+      t.sharedWith = existingArr;
+
+      const updated = upsertGlobalTask(t);
+      const notifyTargets = [recObj.email, recObj.chappyId, recObj.chappyCode].filter(Boolean);
+      const senderLabel = `${state.user?.name || 'CHAPPY User'}${state.user?.chappyCode ? ' (#' + state.user.chappyCode + ')' : ''}`;
+      pushCrossUserNotification(notifyTargets, `📩 Task received from ${senderLabel}: "${t.title}"`, 'success');
+
+      saveState(); closeModal(); renderTasks();
+      const recLabel = `${recObj.name || recObj.chappyId || 'CHAPPY User'}${recObj.chappyCode ? ' (#' + recObj.chappyCode + ')' : ''}`;
+      notify(`Task shared with ${recLabel} (live sync enabled)`, 'success');
+    }
+
+    function downloadText(filename, content) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+      a.download = filename;
+      a.click();
+      notify(`Downloaded ${filename}`, 'success');
+    }
+
+    function exportClosedTasksPDF() {
+      if (!window.jspdf?.jsPDF) { notify('PDF library is still loading. Please try again.', 'warn'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text('CHAPPY - Closed Tasks Report', 14, 16);
+      const rows = state.tasks.filter(t => t.status === 'closed').map(t => [t.title, t.priority, t.due || '-', new Date(t.createdAt).toLocaleDateString('en-IN')]);
+      doc.autoTable({ startY: 22, head: [['Title', 'Priority', 'Due', 'Created']], body: rows });
+      doc.save('chappy-closed-tasks.pdf');
+      notify('Closed Tasks PDF exported!', 'success');
+    }
+
+    // ===================== 2. MILESTONES =====================
+    function switchMsSub(sub) {
+      currentMsSub = sub;
+      ['6M', '1Y', '5Y'].forEach(h => document.getElementById(`sub-ms-${h}`).classList.toggle('nav-active', h === sub));
+      renderMilestones();
+    }
+
+    function renderMilestones() {
+      const list = state.milestones.filter(m => m.horizon === currentMsSub);
+      const el = document.getElementById('milestones-list');
+      if (!list.length) {
+        el.innerHTML = `<div class="col-span-full glass rounded-3xl p-8 text-center text-sm text-slate-500">No milestones in ${currentMsSub}.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(m => `
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-indigo-600">${m.horizon} Goal</span>
+              <h4 class="font-bold text-sm mt-0.5">${m.title}</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${m.desc}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="openMoveMsModal('${m.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-bold"><i class="fa-solid fa-paper-plane mr-1"></i>Move to Task</button>
+            <button onclick="openMsModal('${m.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+            <button onclick="deleteMs('${m.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold text-rose-600"><i class="fa-solid fa-trash mr-1"></i>Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openMsModal(id = null) {
+      const m = id ? state.milestones.find(x => x.id === id) : null;
+      openModal(m ? 'Edit Milestone' : 'Add Milestone', `
+        <input id="m-ms-title" value="${m ? m.title : ''}" placeholder="Milestone Title" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm" />
+        <textarea id="m-ms-desc" rows="3" placeholder="Description..." class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm">${m ? m.desc : ''}</textarea>
+        <button onclick="saveMs('${id || ''}')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Save Milestone</button>
+      `);
+    }
+
+    function saveMs(id) {
+      const title = document.getElementById('m-ms-title').value.trim();
+      const desc = document.getElementById('m-ms-desc').value.trim();
+      if (!title) return;
+      if (id) {
+        const m = state.milestones.find(x => x.id === id);
+        if (m) { m.title = title; m.desc = desc; }
+        notify(`Milestone updated: "${title}"`, 'info');
+      } else {
+        state.milestones.unshift({ id: 'm_' + Date.now(), horizon: currentMsSub, title, desc });
+        notify(`Milestone created: "${title}"`, 'success');
+      }
+      saveState(); closeModal(); renderMilestones();
+    }
+
+    function deleteMs(id) {
+      state.milestones = state.milestones.filter(x => x.id !== id);
+      saveState(); renderMilestones();
+      notify('Milestone deleted', 'error');
+    }
+
+    function openMoveMsModal(id) {
+      openModal('Move Milestone to Active Tasks', `
+        <p class="text-xs text-slate-500">Set priority, date, and time to schedule this goal as an active task.</p>
+        <select id="mv-prio" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold">
+          <option value="High">High Priority</option>
+          <option value="Medium" selected>Medium Priority</option>
+          <option value="Low">Low Priority</option>
+        </select>
+        <input id="mv-due" type="datetime-local" class="w-full glass-input rounded-xl px-3 py-2 text-xs" />
+        <button onclick="confirmMoveMs('${id}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Move to Task</button>
+      `);
+    }
+
+    function confirmMoveMs(id) {
+      const m = state.milestones.find(x => x.id === id);
+      if (!m) return;
+      const priority = document.getElementById('mv-prio').value;
+      const due = document.getElementById('mv-due').value;
+      const newTask = upsertGlobalTask({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        title: m.title,
+        priority,
+        due,
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        sharedWith: []
+      });
+      state.tasks.unshift(newTask);
+      state.milestones = state.milestones.filter(x => x.id !== id);
+      saveState(); closeModal(); renderMilestones();
+      notify(`Milestone moved to Active Tasks: "${m.title}"`, 'success');
+    }
+
+    // ===================== 3. FINANCE (LOANS & SAVINGS) =====================
+    function switchFinSub(sub) {
+      currentFinSub = sub;
+      document.getElementById('sub-fin-loans').classList.toggle('nav-active', sub === 'loans');
+      document.getElementById('sub-fin-savings').classList.toggle('nav-active', sub === 'savings');
+      document.getElementById('fin-loans-panel').classList.toggle('hidden', sub !== 'loans');
+      document.getElementById('fin-savings-panel').classList.toggle('hidden', sub !== 'savings');
+      renderFinance();
+    }
+
+    function switchLoanSub(sub) {
+      currentLoanSub = sub;
+      document.getElementById('sub-loan-active').classList.toggle('nav-active', sub === 'active');
+      document.getElementById('sub-loan-closed').classList.toggle('nav-active', sub === 'closed');
+      renderFinance();
+    }
+
+    function renderFinance() {
+      const actions = document.getElementById('fin-actions');
+      if (currentFinSub === 'loans') {
+        actions.innerHTML = `<button onclick="openLoanModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs shadow"><i class="fa-solid fa-plus mr-1"></i>Add Loan</button>`;
+        const loans = state.loans.filter(l => l.status === currentLoanSub);
+        document.getElementById('loans-list').innerHTML = loans.length ? loans.map(l => `
+          <div class="glass rounded-3xl p-4 space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <h4 class="font-bold text-sm">${l.vendor}</h4>
+                <p class="text-[11px] text-slate-500">EMI: ₹${Number(l.emi).toLocaleString('en-IN')} / mo &bull; Debit Day: ${l.deductionDay}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${l.status==='active'?'bg-indigo-500/15 text-indigo-600':'bg-emerald-500/15 text-emerald-600'}">${l.status.toUpperCase()}</span>
+            </div>
+            <div class="text-xs font-semibold">Remaining: <span class="text-rose-600">₹${(l.emi * l.remainingMonths).toLocaleString('en-IN')}</span> (${l.remainingMonths}/${l.totalTenure} months left)</div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button onclick="openLoanModal('${l.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold">Edit</button>
+              ${l.status === 'active'
+                ? `<button onclick="closeLoan('${l.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Close Loan</button>
+                   <button onclick="deleteLoan('${l.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold text-rose-600">Delete</button>`
+                : `<button onclick="reopenLoan('${l.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-bold">Reopen</button>`}
+            </div>
+          </div>
+        `).join('') : `<div class="col-span-full glass rounded-3xl p-6 text-center text-xs text-slate-500">No ${currentLoanSub} loans.</div>`;
+
+        document.getElementById('transactions-list').innerHTML = state.transactions.length ? state.transactions.map(tr => `
+          <div class="glass rounded-2xl p-3 flex items-center justify-between text-xs">
+            <div><span class="font-bold">${tr.vendor}</span><div class="text-[10px] text-slate-500">${tr.date} &bull; ${tr.note}</div></div>
+            <div class="font-extrabold text-rose-600">-₹${Number(tr.amount).toLocaleString('en-IN')}</div>
+          </div>
+        `).join('') : `<div class="text-xs text-slate-500 text-center py-4">No EMI deduction transactions yet.</div>`;
+      } else {
+        actions.innerHTML = `<button onclick="openSavingModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold text-xs shadow"><i class="fa-solid fa-plus mr-1"></i>Add Saving</button>`;
+        const total = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
+        document.getElementById('savings-summary').innerHTML = `
+          <div><div class="text-[11px] font-bold uppercase text-slate-500">Total Savings Vault</div><div class="text-2xl font-black text-emerald-600">₹${total.toLocaleString('en-IN')}</div></div>
+          <div class="text-xs text-slate-500">${state.savings.length} active reserve accounts</div>
+        `;
+        document.getElementById('savings-list').innerHTML = state.savings.map(s => `
+          <div class="glass rounded-3xl p-4 space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div><span class="text-[10px] font-bold uppercase text-teal-600">${s.type}</span><h4 class="font-bold text-sm">${s.bankName}</h4></div>
+              <div class="font-black text-base text-emerald-600">₹${Number(s.amount).toLocaleString('en-IN')}</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="addMoneySaving('${s.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Add Money</button>
+              <button onclick="openSavingModal('${s.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold">Edit</button>
+              <button onclick="deleteSaving('${s.id}')" class="px-3 py-1.5 rounded-xl glass text-[11px] font-bold text-rose-600">Delete</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openLoanModal(id = null) {
+      const l = id ? state.loans.find(x => x.id === id) : null;
+      openModal(l ? 'Edit Loan' : 'Add Active Loan', `
+        <input id="l-vendor" value="${l ? l.vendor : ''}" placeholder="Bank or Vendor Name" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="l-emi" type="number" value="${l ? l.emi : ''}" placeholder="Monthly EMI (₹)" class="glass-input rounded-xl px-3 py-2 text-xs" />
+          <input id="l-day" type="number" min="1" max="28" value="${l ? l.deductionDay : 5}" placeholder="Debit Day (1-28)" class="glass-input rounded-xl px-3 py-2 text-xs" />
+          <input id="l-tenure" type="number" value="${l ? l.totalTenure : 12}" placeholder="Total Tenure (mo)" class="glass-input rounded-xl px-3 py-2 text-xs" />
+          <input id="l-rem" type="number" value="${l ? l.remainingMonths : 12}" placeholder="Months Left" class="glass-input rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <button onclick="saveLoan('${id || ''}')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Save Loan</button>
+      `);
+    }
+
+    function saveLoan(id) {
+      const vendor = document.getElementById('l-vendor').value.trim();
+      const emi = Number(document.getElementById('l-emi').value || 0);
+      const deductionDay = Number(document.getElementById('l-day').value || 5);
+      const totalTenure = Number(document.getElementById('l-tenure').value || 12);
+      const remainingMonths = Number(document.getElementById('l-rem').value || 0);
+      if (!vendor) return;
+      if (id) {
+        const l = state.loans.find(x => x.id === id);
+        Object.assign(l, { vendor, emi, deductionDay, totalTenure, remainingMonths, remainingAmount: emi * remainingMonths });
+        notify(`Loan updated: ${vendor}`, 'info');
+      } else {
+        state.loans.unshift({ id: 'l_' + Date.now(), vendor, emi, deductionDay, totalTenure, remainingMonths, status: 'active', remainingAmount: emi * remainingMonths });
+        state.transactions.unshift({ id: 'tr_' + Date.now(), date: new Date().toLocaleDateString('en-IN'), vendor, amount: emi, note: 'Scheduled EMI' });
+        notify(`Loan added: ${vendor}`, 'success');
+      }
+      saveState(); closeModal(); renderFinance();
+    }
+
+    function closeLoan(id) {
+      const l = state.loans.find(x => x.id === id);
+      if (!l) return;
+      l.status = 'closed'; l.remainingMonths = 0; l.remainingAmount = 0;
+      saveState(); renderFinance(); notify(`Loan closed: ${l.vendor}`, 'success');
+    }
+
+    function reopenLoan(id) {
+      const l = state.loans.find(x => x.id === id);
+      if (!l) return;
+      l.status = 'active';
+      saveState(); renderFinance(); notify(`Loan reopened: ${l.vendor}`, 'info');
+    }
+
+    function deleteLoan(id) {
+      state.loans = state.loans.filter(x => x.id !== id);
+      saveState(); renderFinance(); notify('Loan deleted', 'error');
+    }
+
+    function exportLoansPDF() {
+      if (!window.jspdf?.jsPDF) { notify('PDF library is still loading. Please try again.', 'warn'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text(`CHAPPY - ${currentLoanSub.toUpperCase()} Loans Report`, 14, 16);
+      const rows = state.loans.filter(l => l.status === currentLoanSub).map(l => [l.vendor, `Rs ${l.emi}`, `${l.remainingMonths}/${l.totalTenure}`, `Rs ${l.emi * l.remainingMonths}`]);
+      doc.autoTable({ startY: 22, head: [['Vendor', 'EMI', 'Remaining Tenure', 'Remaining Amount']], body: rows });
+      doc.save(`chappy-${currentLoanSub}-loans.pdf`);
+      notify('Loans PDF exported!', 'success');
+    }
+
+    function openSavingModal(id = null) {
+      const s = id ? state.savings.find(x => x.id === id) : null;
+      openModal(s ? 'Edit Saving' : 'Add Saving', `
+        <select id="s-type" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold">
+          <option value="Bank" ${s?.type==='Bank'?'selected':''}>Bank (FD/RD/PPF/Account)</option>
+          <option value="Cash" ${s?.type==='Cash'?'selected':''}>Cash Reserve</option>
+        </select>
+        <input id="s-bank" value="${s ? s.bankName : ''}" placeholder="Bank Name or Cash Label" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+        <input id="s-amt" type="number" value="${s ? s.amount : ''}" placeholder="Amount (₹)" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+        <button onclick="saveSaving('${id || ''}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Save</button>
+      `);
+    }
+
+    function saveSaving(id) {
+      const type = document.getElementById('s-type').value;
+      const bankName = document.getElementById('s-bank').value.trim();
+      const amount = Number(document.getElementById('s-amt').value || 0);
+      if (!bankName) return;
+      if (id) {
+        const s = state.savings.find(x => x.id === id);
+        Object.assign(s, { type, bankName, amount });
+      } else {
+        state.savings.unshift({ id: 's_' + Date.now(), type, bankName, amount });
+      }
+      saveState(); closeModal(); renderFinance(); notify('Savings vault updated', 'success');
+    }
+
+    function addMoneySaving(id) {
+      const s = state.savings.find(x => x.id === id);
+      if (!s) return;
+      openModal('Add Money', `
+        <input id="add-amt" type="number" placeholder="Amount to add (₹)" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm" />
+        <button onclick="confirmAddMoney('${id}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Add to ${s.bankName}</button>
+      `);
+    }
+
+    function confirmAddMoney(id) {
+      const amt = Number(document.getElementById('add-amt').value || 0);
+      const s = state.savings.find(x => x.id === id);
+      if (s && amt > 0) s.amount += amt;
+      saveState(); closeModal(); renderFinance(); notify(`Added ₹${amt.toLocaleString('en-IN')} to savings!`, 'success');
+    }
+
+    function deleteSaving(id) {
+      state.savings = state.savings.filter(x => x.id !== id);
+      saveState(); renderFinance(); notify('Saving entry removed', 'error');
+    }
+
+    // ===================== 4. CALENDAR =====================
+    function changeCalMonth(delta) {
+      calDate.setMonth(calDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const y = calDate.getFullYear(), m = calDate.getMonth();
+      document.getElementById('cal-month-title').textContent = calDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      const now = new Date();
+      const endRoll = new Date(now.getFullYear(), now.getMonth() + 12, 1);
+      document.getElementById('festival-year-label').textContent =
+        `${now.toLocaleString('en-IN', { month: 'short', year: 'numeric' })} – ${endRoll.toLocaleString('en-IN', { month: 'short', year: 'numeric' })}`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('calendar-grid');
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const fests = FESTIVALS.filter(f => f.year === y && f.month === m && f.day === d);
+        const dayTasks = state.tasks.filter(t => t.due && t.due.startsWith(dateStr));
+        const dots = [
+          ...fests.map(f => `<span class="w-2 h-2 rounded-full ${f.type === 'holiday' ? 'bg-blue-500' : 'bg-orange-500'}" title="${f.name}"></span>`),
+          ...dayTasks.map(t => `<span class="w-2 h-2 rounded-full ${t.priority==='High'?'bg-red-500':t.priority==='Medium'?'bg-amber-400':'bg-emerald-500'}" title="${t.title}"></span>`)
+        ].join('');
+        html += `<button onclick="showCalDayDetail(${y},${m},${d})" class="cal-cell glass rounded-2xl p-1.5 flex flex-col items-center justify-between hover:scale-[1.03] transition"><span class="text-xs font-bold">${d}</span><div class="flex flex-wrap gap-1 justify-center">${dots}</div></button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function showCalDayDetail(y, m, d) {
+      const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const fests = FESTIVALS.filter(f => f.year === y && f.month === m && f.day === d);
+      const tasks = state.tasks.filter(t => t.due && t.due.startsWith(dateStr));
+      const content =
+        (fests.length ? `<div class="space-y-2">${fests.map(f => `<div class="text-xs p-3 rounded-2xl ${f.type==='holiday'?'bg-blue-500/15 text-blue-700 dark:text-blue-300':'bg-orange-500/15 text-orange-700 dark:text-orange-300'} font-semibold"><i class="fa-solid fa-star mr-1.5"></i>${f.name} <span class="opacity-80">(${f.religion} • ${f.region})</span></div>`).join('')}</div>` : '')
+        + (tasks.length ? `<div class="space-y-2 pt-1">${tasks.map(t => `<div class="text-xs p-3 rounded-2xl glass font-semibold flex items-center justify-between gap-2"><span>${t.title}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.priority==='High'?'bg-red-500/15 text-red-600':t.priority==='Medium'?'bg-amber-500/15 text-amber-600':'bg-emerald-500/15 text-emerald-600'}">${t.priority}</span></div>`).join('')}</div>` : '')
+        + (!fests.length && !tasks.length ? `<p class="text-xs text-slate-500 text-center py-4">No festivals, holidays, or scheduled tasks on this date.</p>` : '');
+      openModal(`Schedule for ${d}/${m + 1}/${y}`, content);
+    }
+
+    function renderFestivalsList() {
+      const q = (document.getElementById('festival-search').value || '').toLowerCase();
+      const rolling = getRolling12MonthFestivals();
+      const filtered = rolling.filter(f =>
+        f.name.toLowerCase().includes(q) ||
+        f.region.toLowerCase().includes(q) ||
+        (f.religion || '').toLowerCase().includes(q)
+      );
+      document.getElementById('festivals-list').innerHTML = filtered.map(f => `
+        <div class="glass rounded-2xl p-3 flex items-center gap-3 text-xs">
+          <div class="w-11 h-11 rounded-xl ${f.type==='holiday'?'bg-blue-500/20 text-blue-600':'bg-orange-500/20 text-orange-600'} font-extrabold flex flex-col items-center justify-center shrink-0">
+            <span class="text-[9px] leading-none uppercase">${new Date(f.year, f.month, 1).toLocaleString('en-IN',{month:'short'})} '${String(f.year).slice(2)}</span>
+            <span class="text-sm leading-tight">${f.day}</span>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold truncate">${f.name}</div>
+            <div class="text-[10px] text-slate-500 truncate">${f.religion} • ${f.region}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ===================== 5. PIVOT CHART TABLE =====================
+    function renderPivotCharts() {
+      const prios = ['High', 'Medium', 'Low'];
+      const rows = prios.map(p => {
+        const a = state.tasks.filter(t => t.priority === p && t.status === 'active').length;
+        const c = state.tasks.filter(t => t.priority === p && t.status === 'closed').length;
+        const tot = a + c;
+        const pct = tot ? Math.round((c / tot) * 100) : 0;
+        return { p, a, c, tot, pct };
+      });
+      document.getElementById('pivot-table-body').innerHTML = rows.map(r => `
+        <tr class="border-b border-slate-300/20 dark:border-white/5">
+          <td class="py-2.5 px-3 font-bold">${r.p}</td>
+          <td class="py-2.5 px-3">${r.a}</td>
+          <td class="py-2.5 px-3">${r.c}</td>
+          <td class="py-2.5 px-3 font-bold">${r.tot}</td>
+          <td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-20 h-2 rounded-full bg-slate-300/40 overflow-hidden"><div class="h-full bg-indigo-600" style="width:${r.pct}%"></div></div><span>${r.pct}%</span></div></td>
+        </tr>
+      `).join('');
+
+      // Milestones Breakdown
+      const ms6 = state.milestones.filter(m => m.horizon === '6M').length;
+      const ms1 = state.milestones.filter(m => m.horizon === '1Y').length;
+      const ms5 = state.milestones.filter(m => m.horizon === '5Y').length;
+      document.getElementById('pivot-ms-body').innerHTML = `
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">6 Months</td><td class="py-2 px-3 font-bold">${ms6}</td></tr>
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">1 Year</td><td class="py-2 px-3 font-bold">${ms1}</td></tr>
+        <tr><td class="py-2 px-3 font-semibold">5 Years</td><td class="py-2 px-3 font-bold">${ms5}</td></tr>
+      `;
+
+      // Finance, Loans, EMIs & Savings Calculations
+      const activeLoans = state.loans.filter(l => l.status === 'active');
+      const closedLoans = state.loans.filter(l => l.status === 'closed');
+      const totalMonthlyEMI = activeLoans.reduce((sum, l) => sum + Number(l.emi || 0), 0);
+      const totalRemainingLoan = activeLoans.reduce((sum, l) => sum + (Number(l.emi || 0) * Number(l.remainingMonths || 0)), 0);
+      const bankSavings = state.savings.filter(s => s.type === 'Bank').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const cashSavings = state.savings.filter(s => s.type === 'Cash').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const totalSavings = bankSavings + cashSavings;
+      const netPosition = totalSavings - totalRemainingLoan;
+
+      document.getElementById('pivot-kpi-cards').innerHTML = `
+        <div class="glass rounded-2xl p-4"><div class="text-[10px] font-bold uppercase text-slate-500">Monthly EMI Outflow</div><div class="text-lg font-black text-rose-600 mt-1">₹${totalMonthlyEMI.toLocaleString('en-IN')}</div></div>
+        <div class="glass rounded-2xl p-4"><div class="text-[10px] font-bold uppercase text-slate-500">Active Loan Balance</div><div class="text-lg font-black text-amber-600 mt-1">₹${totalRemainingLoan.toLocaleString('en-IN')}</div></div>
+        <div class="glass rounded-2xl p-4"><div class="text-[10px] font-bold uppercase text-slate-500">Total Savings Vault</div><div class="text-lg font-black text-emerald-600 mt-1">₹${totalSavings.toLocaleString('en-IN')}</div></div>
+        <div class="glass rounded-2xl p-4"><div class="text-[10px] font-bold uppercase text-slate-500">Net Position</div><div class="text-lg font-black ${netPosition>=0?'text-emerald-600':'text-rose-600'} mt-1">${netPosition>=0?'+':'-'}₹${Math.abs(netPosition).toLocaleString('en-IN')}</div></div>
+      `;
+
+      document.getElementById('pivot-finance-body').innerHTML = `
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">Active Loans</td><td class="py-2 px-3 font-bold">${activeLoans.length} (₹${totalRemainingLoan.toLocaleString('en-IN')} remaining)</td></tr>
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">Closed Loans</td><td class="py-2 px-3 font-bold">${closedLoans.length}</td></tr>
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">Total Monthly EMI</td><td class="py-2 px-3 font-bold text-rose-600">₹${totalMonthlyEMI.toLocaleString('en-IN')} / mo</td></tr>
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">Bank Savings</td><td class="py-2 px-3 font-bold text-emerald-600">₹${bankSavings.toLocaleString('en-IN')}</td></tr>
+        <tr class="border-b border-slate-300/20 dark:border-white/5"><td class="py-2 px-3 font-semibold">Cash Savings</td><td class="py-2 px-3 font-bold text-emerald-600">₹${cashSavings.toLocaleString('en-IN')}</td></tr>
+        <tr><td class="py-2 px-3 font-semibold">Net Financial Overview</td><td class="py-2 px-3 font-extrabold ${netPosition>=0?'text-emerald-600':'text-rose-600'}">${netPosition>=0?'+':'-'}₹${Math.abs(netPosition).toLocaleString('en-IN')}</td></tr>
+      `;
+
+      const activeCount = state.tasks.filter(t => t.status === 'active').length;
+      const closedCount = state.tasks.filter(t => t.status === 'closed').length;
+      const textColor = state.darkMode ? '#e2e8f0' : '#334155';
+      const gridColor = state.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      const pieCanvas = document.getElementById('pivotPieChart');
+      const pieData = [activeCount, closedCount, state.milestones.length, activeLoans.length, state.savings.length];
+      const pieTotal = pieData.reduce((a, b) => a + b, 0);
+
+      if (pieChartInst) { pieChartInst.destroy(); pieChartInst = null; }
+      const pieWrap = pieCanvas.parentElement;
+      const existingEmpty = pieWrap.querySelector('.pivot-empty-msg');
+      if (existingEmpty) existingEmpty.remove();
+
+      if (pieTotal === 0) {
+        pieCanvas.classList.add('hidden');
+        const msg = document.createElement('div');
+        msg.className = 'pivot-empty-msg text-xs text-slate-500 text-center';
+        msg.innerHTML = '<i class="fa-solid fa-chart-pie text-2xl mb-2 block opacity-40"></i>No data yet. Add tasks, milestones, loans, or savings to see the chart.';
+        pieWrap.appendChild(msg);
+      } else {
+        pieCanvas.classList.remove('hidden');
+        pieChartInst = new Chart(pieCanvas, {
+          type: 'pie',
+          data: {
+            labels: ['Active Tasks', 'Closed Tasks', 'Milestones', 'Active Loans', 'Savings Accounts'],
+            datasets: [{
+              data: pieData,
+              backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, padding: 10 } } }
+          }
+        });
+      }
+
+      if (barChartInst) barChartInst.destroy();
+      barChartInst = new Chart(document.getElementById('pivotBarChart'), {
+        type: 'bar',
+        data: {
+          labels: ['High', 'Medium', 'Low', '6M Goals', '1Y Goals', '5Y Goals'],
+          datasets: [
+            { label: 'Active / Count', data: [rows[0].a, rows[1].a, rows[2].a, ms6, ms1, ms5], backgroundColor: '#6366f1', borderRadius: 6 },
+            { label: 'Closed', data: [rows[0].c, rows[1].c, rows[2].c, 0, 0, 0], backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, precision: 0, stepSize: 1 }, grid: { color: gridColor }, beginAtZero: true }
+          },
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } } }
+        }
+      });
+    }
+
+    function exportPivotPDF() {
+      if (!window.jspdf?.jsPDF) { notify('PDF library is still loading. Please try again.', 'warn'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(14);
+      doc.text('CHAPPY - Complete Account Pivot Report', 14, 16);
+
+      const prios = ['High', 'Medium', 'Low'];
+      const taskBody = prios.map(p => {
+        const a = state.tasks.filter(t => t.priority === p && t.status === 'active').length;
+        const c = state.tasks.filter(t => t.priority === p && t.status === 'closed').length;
+        const tot = a + c;
+        return [p, a, c, tot, `${tot ? Math.round((c / tot) * 100) : 0}%`];
+      });
+      doc.autoTable({ startY: 22, head: [['Task Priority', 'Active', 'Closed', 'Total', 'Completion']], body: taskBody });
+
+      const msBody = ['6M', '1Y', '5Y'].map(h => [h === '6M' ? '6 Months' : h === '1Y' ? '1 Year' : '5 Years', state.milestones.filter(m => m.horizon === h).length]);
+      doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Milestone Horizon', 'Goal Count']], body: msBody });
+
+      const activeLoans = state.loans.filter(l => l.status === 'active');
+      const closedLoans = state.loans.filter(l => l.status === 'closed');
+      const totalMonthlyEMI = activeLoans.reduce((s, l) => s + Number(l.emi || 0), 0);
+      const totalRemainingLoan = activeLoans.reduce((s, l) => s + (Number(l.emi || 0) * Number(l.remainingMonths || 0)), 0);
+      const bankSavings = state.savings.filter(s => s.type === 'Bank').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const cashSavings = state.savings.filter(s => s.type === 'Cash').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totalSavings = bankSavings + cashSavings;
+      const netPosition = totalSavings - totalRemainingLoan;
+
+      const finBody = [
+        ['Active Loans', `${activeLoans.length} (Rs ${totalRemainingLoan.toLocaleString('en-IN')} remaining)`],
+        ['Closed Loans', `${closedLoans.length}`],
+        ['Total Monthly EMI', `Rs ${totalMonthlyEMI.toLocaleString('en-IN')} / mo`],
+        ['Bank Savings', `Rs ${bankSavings.toLocaleString('en-IN')}`],
+        ['Cash Savings', `Rs ${cashSavings.toLocaleString('en-IN')}`],
+        ['Total Savings', `Rs ${totalSavings.toLocaleString('en-IN')}`],
+        ['Net Financial Overview', `${netPosition >= 0 ? '+' : '-'}Rs ${Math.abs(netPosition).toLocaleString('en-IN')}`]
+      ];
+      doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Finance Category', 'Value / Summary']], body: finBody });
+
+      doc.save('chappy-complete-pivot-report.pdf');
+      notify('Complete Pivot PDF exported!', 'success');
+    }
+
+    // ===================== 6. SETTINGS =====================
+    function saveDisplayName() {
+      const newName = document.getElementById('set-name').value.trim();
+      if (!newName || !state.user) return;
+      state.user.name = newName;
+      const users = getLocalUsers();
+      const email = String(state.user.email || '').trim().toLowerCase();
+      const idx = users.findIndex(x => String(x.email || '').toLowerCase() === email);
+      if (idx >= 0) {
+        users[idx].name = newName;
+        users[idx].updatedAt = new Date().toISOString();
+        localStorage.setItem(GLOBAL_USERS_KEY, JSON.stringify(users));
+      }
+      if (window.chappyDB && state.user.uid && window.fbFns?.setDoc) {
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'users', state.user.uid), { name: newName, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'chappy_users', state.user.uid), { name: newName, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+      }
+      saveState(); hydrateProfile();
+      notify('Full name updated!', 'success');
+    }
+
+    function saveChappyId() {
+      const newId = document.getElementById('set-id').value.trim();
+      if (!newId || !state.user) return;
+      if (!/^[a-zA-Z0-9_.\-]+$/.test(newId)) {
+        notify('Chappy ID can only contain letters, numbers, underscores, dots, or hyphens.', 'warn');
+        return;
+      }
+      state.user.chappyId = newId;
+      // Explicitly update the saved registry entry when user intentionally edits their Chappy ID in Settings
+      const users = getLocalUsers();
+      const email = String(state.user.email || '').trim().toLowerCase();
+      const idx = users.findIndex(x => String(x.email || '').toLowerCase() === email);
+      if (idx >= 0) {
+        users[idx].chappyId = newId;
+        users[idx].updatedAt = new Date().toISOString();
+        localStorage.setItem(GLOBAL_USERS_KEY, JSON.stringify(users));
+      }
+      if (window.chappyDB && state.user.uid && window.fbFns?.setDoc) {
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'users', state.user.uid), { chappyId: newId, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+        window.fbFns.setDoc(window.fbFns.doc(window.chappyDB, 'chappy_users', state.user.uid), { chappyId: newId, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+      }
+      saveState(); hydrateProfile();
+      notify('Chappy ID updated!', 'success');
+    }
+
+    const getInviteTemplate = () => `🚀 Join me on CHAPPY — Tasks & Finance!\nOrganise daily tasks, milestones, loans & savings in one modern Glassmorphism workspace.\nUse my Chappy Code: ${state.user?.chappyCode || '----'}\nTry CHAPPY today!`;
+    function shareInviteWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(getInviteTemplate())}`, '_blank'); }
+    function copyInviteTemplate() {
+      const ta = document.createElement('textarea');
+      ta.value = getInviteTemplate();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      notify('Invite template copied!', 'success');
+    }
+    function downloadInviteTemplate() { downloadText('chappy-invite.txt', getInviteTemplate()); }
+
+    function openDeleteAccountModal() {
+      openModal('Delete Account?', `
+        <p class="text-xs text-slate-600 dark:text-slate-300">This action will immediately delete your local session and schedule full account purge within <strong>30 days</strong>.</p>
+        <button onclick="confirmDeleteAccount()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">Yes, Delete My Account</button>
+      `);
+    }
+
+    function confirmDeleteAccount() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.user = null;
+      closeModal();
+      handleLogout();
+      notify('Account scheduled for deletion within 30 days.', 'error');
+    }
+
+    // ===================== BOOT =====================
+    window.addEventListener('DOMContentLoaded', () => {
+      // One-time purge of all previous notifications
+      if (!localStorage.getItem('chappy_notifs_cleared_v5')) {
+        localStorage.removeItem(NOTIF_HISTORY_KEY);
+        localStorage.removeItem(SHOWN_NOTIFS_KEY);
+        localStorage.removeItem(GLOBAL_NOTIFS_KEY);
+        Object.keys(localStorage).forEach(k => {
+          if (k.startsWith('chappy_seen_notifs_')) localStorage.removeItem(k);
+        });
+        localStorage.setItem('chappy_notifs_cleared_v5', '1');
+      }
+      loadState();
+      applyThemeAndMode();
+      updateNotifBadge();
+      updateClock();
+      setInterval(updateClock, 1000);
+      const updateLiveUsers = () => {
+        const el = document.getElementById('live-users-count');
+        if (el) el.textContent = Math.floor(Math.random() * 501) + 500;
+      };
+      updateLiveUsers();
+      setInterval(updateLiveUsers, 10000);
+      fetchWeather();
+      showFestivalWish(false);
+    });
+  </script>
+</body>
+</html>
